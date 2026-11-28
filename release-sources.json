@@ -49,5 +49,6 @@
     },
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
-  }
+  },
+  "published_installer_sha256": "f26e93e9e1c5c5e7d3209fb556c2ae900a343885ee9ef463471f95e8f1a07d63"
 }
