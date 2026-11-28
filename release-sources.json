@@ -1,11 +1,11 @@
 {
-  "release": "v1.5.22",
+  "release": "v1.5.23",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
-    "compatibility": "Requires new extension showing Antigravity MCP; persisted gemini-mcp ID and model key retained. Extension distributed separately."
+    "compatibility": "Requires updated extension with optional automation cases and restart menu. Extension distributed separately."
   },
-  "verification": "53 MCP tests on Windows; actual Copilot MCP generation returned HTTP 200 and correctly read a random marker from an explicitly approved source file outside its temporary workspace. Tests cover consent refusal, files, multiple directories, spaces, and unchanged write/shell denial. Windows lock test skipped in Linux CI.",
+  "verification": "MCP tests on Windows cover optional cases on all agent HTTP routes, validation, case actions and recovery. Extension tests cover automation reset, no-case requests and automatic prompt persistence.",
   "runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
@@ -53,6 +53,5 @@
     },
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
-  },
-  "published_installer_sha256": "9401cbeea02f41d1405440944a34022d5b771461bf5ad9b44b98c2efcd87a833"
+  }
 }

@@ -10,8 +10,8 @@ export function validateAutotestRequest(data) {
       typeof data.mocks !== 'string' || data.mocks.length > 20000 ||
       (data.description !== undefined && (typeof data.description !== 'string' || data.description.length > 20000 || data.description.includes('\0'))) ||
       (data.model !== undefined && (typeof data.model !== 'string' || data.model.length > 200)) ||
-      !Array.isArray(data.cases) || !data.cases.length || data.cases.length > 1000) {
-    throw Error('Укажите полный путь к проекту и выберите ТК.');
+      (data.cases !== undefined && (!Array.isArray(data.cases) || data.cases.length > 1000))) {
+    throw Error('Укажите полный путь к проекту и корректные данные задачи.');
   }
   if (data.pageUrl !== undefined && typeof data.pageUrl !== 'string') throw Error('Укажите корректный URL страницы.');
   let page;
@@ -19,7 +19,7 @@ export function validateAutotestRequest(data) {
     try { page = new URL(data.pageUrl.trim()); } catch { throw Error('Укажите корректный URL страницы.'); }
     if (!['https:', 'http:'].includes(page.protocol) || page.username || page.password) throw Error('Страница должна иметь HTTP(S) URL без пароля.');
   }
-  const cases = data.cases.map(testCase => {
+  const cases = (data.cases || []).map(testCase => {
     if (!testCase || !text(testCase.caseIdNumeric, 100) || !text(testCase.title, 2000) ||
         typeof testCase.preconditions !== 'string' || testCase.preconditions.length > 20000 ||
         !Array.isArray(testCase.steps) || testCase.steps.length > 200 || testCase.steps.some(step =>
@@ -45,6 +45,7 @@ export function autotestPrompt(request) {
 ${request.pageUrl
     ? 'Используй доступные в проекте инструменты браузера для изучения страницы. Если нет доступа, авторизации или инструментов, явно сообщи об этом; не выдумывай результат изучения.'
     : 'Ссылка на страницу не указана. Актуализируй автотесты на основе переданных ТК, описания и существующего кода проекта.'}
+${request.cases.length ? '' : 'Тест-кейсы не переданы. Создай или обнови автотесты по описанию пользователя, указанной странице и коду проекта. Не придумывай TestRail ID. Если требований недостаточно, сообщи, какие данные нужно уточнить.'}
 Обработай каждый ТК по его полю type:
 - type: "Delete" — найди существующие автотесты по точному caseIdNumeric (TestRail ID), включая аннотации, теги и таблицы связей проекта, и удали только проверки этого кейса. Заголовок «Удалить» — служебная пометка, не название сценария для реализации. Не создавай и не обновляй автотест для такого кейса.
 - Для остальных типов создай или актуализируй автотесты, сохрани связь с их TestRail ID, используй существующие соглашения и указания по мокам.
