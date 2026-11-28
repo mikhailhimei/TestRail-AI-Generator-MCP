@@ -21,11 +21,13 @@
     "base_commit": "f033db1e04e79e585af29735903ff263eaa53a6f",
     "source_state": "workspace export; exact runtime changes committed in this MCP release",
     "sha256": {
-      "codex-bridge.mjs": "69a80d792e586b078ea0e8cdea5e99acdb65b0db72119dc1f8f4d3cf09fa062e",
-      "codex-runtime.mjs": "d457d12847f31c771abb1a8582d0b3f4041755732ccd14c5437633c583a07b9c",
-      "local-agents.mjs": "52990a4ff00b0c8388530b647f6b9672a0bcf82f487357720ac1ae501059d29c",
+      "codex-bridge.mjs": "d1bac1112938021473a9b7851c191f458606233e844807251f93fb99d686568e",
+      "codex-runtime.mjs": "fa6f25325ba835a12c3eb8004a2f7d8cf5fb7efeca290d421ccf551072bd63ac",
+      "local-agents.mjs": "96e5dd54f0a51e69ec6cf9514a2ff6477b31a4e0c5ce10e9ca1838f3acaf808c",
       "gemini-auth.mjs": "9edab88741e0ca4769b0f357a660d893c97ba0f172443493f83fec559167ffac"
     },
-    "preserved": "v1.5.13 autotest recovery, follow-up history, cancellation and one-hour deadline; installer artifact policy unchanged."
-  }
+    "preserved": "v1.5.13 autotest recovery, follow-up history, cancellation and one-hour deadline; installer artifact policy unchanged.",
+    "hash_format": "SHA-256 of committed LF source bytes, verified against published installer runtime."
+  },
+  "published_installer_sha256": "8df0505c3d972d222cffb7d90b65de1311f5668d970db383526f4e44b98ccc59"
 }
