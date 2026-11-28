@@ -177,7 +177,9 @@ export async function runCodex({ prompt, systemPrompt, model, images, task = 'ca
 }
 
 async function generateLocalAgent(agent, { prompt, systemPrompt, model, images, task, allowSourceRead = false }, signal, onModel) {
-  await checkSourcePaths(prompt, allowSourceRead === true);
+  const sources = await checkSourcePaths(prompt, allowSourceRead === true);
+  const sourceDirectories = [...new Set(await Promise.all(sources.map(async source =>
+    (await stat(source)).isDirectory() ? source : path.dirname(source))))];
   const cwd = await mkdtemp(path.join(tmpdir(), 'testrail-agent-'));
   try {
     const attachments = [];
@@ -192,7 +194,7 @@ async function generateLocalAgent(agent, { prompt, systemPrompt, model, images, 
       : task === 'specification'
       ? 'Составь спецификацию. Верни только Markdown без внешнего блока кода и без JSON.'
       : 'Сформируй тест-кейсы. Верни только JSON с массивом cases.';
-    const text = await runLocalAgent({ agent, cwd, model, attachments, signal, onModel,
+    const text = await runLocalAgent({ agent, cwd, model, attachments, sourceDirectories, signal, onModel,
       prompt: `${instruction} ${allowSourceRead === true ? SOURCE_INSTRUCTION : 'Не используй инструменты и не изменяй файлы. Используй только переданные данные и вложения.'}\n\nИНСТРУКЦИЯ:\n${systemPrompt}\n\nЗАДАЧА:\n${prompt}` });
     checkGenerationError(text);
     return text;

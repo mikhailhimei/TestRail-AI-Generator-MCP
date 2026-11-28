@@ -97,7 +97,7 @@ export function runJsonCli({ command, args, cwd, prompt, signal, label, onEvent 
   });
 }
 
-export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachments = [], report, onModel = () => {} }) {
+export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachments = [], sourceDirectories = [], report, onModel = () => {} }) {
   const gemini = agent === 'gemini-mcp';
   if (gemini) await requireGeminiAuth();
   const editing = Boolean(report);
@@ -118,6 +118,10 @@ export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachm
       args.push('--disable-mcp-server', 'github-mcp-server', '--allow-tool=write', '--deny-tool=shell(git commit)', '--deny-tool=shell(git push)');
     } else {
       args.push('--disable-builtin-mcps', '--available-tools=view', '--deny-tool=write', '--deny-tool=shell');
+      if (sourceDirectories.length) {
+        args.push('--allow-tool=read');
+        for (const directory of sourceDirectories) args.push('--add-dir', directory);
+      }
     }
     for (const file of attachments) args.push('--attachment', file);
   }

@@ -47,10 +47,10 @@ test('persistent locks use bounded retries and filesystem failures never replace
 
 test('Windows retries a real workspace held open by a child process', {skip:process.platform !== 'win32'}, async () => {
   const directory = await mkdtemp(path.join(tmpdir(), 'testrail-cleanup-test-'));
-  const child = spawn(process.execPath, ['-e','setInterval(()=>{},1000)'], {cwd:directory,windowsHide:true,stdio:'ignore'});
+  const child = spawn(process.execPath, ['-e','process.stdout.write("ready");setInterval(()=>{},1000)'], {cwd:directory,windowsHide:true,stdio:['ignore','pipe','ignore']});
   const deferred = [];
   try {
-    await once(child, 'spawn');
+    await once(child.stdout, 'data');
     assert.equal(await removeTemporaryWorkspace(directory, { log(){}, schedule: fn => {deferred.push(fn);} }), false);
     await access(directory);
     const closed = once(child,'close'); child.kill(); await closed;

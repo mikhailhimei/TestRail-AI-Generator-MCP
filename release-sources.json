@@ -1,11 +1,11 @@
 {
-  "release": "v1.5.21",
+  "release": "v1.5.22",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
     "compatibility": "Requires new extension showing Antigravity MCP; persisted gemini-mcp ID and model key retained. Extension distributed separately."
   },
-  "verification": "52 MCP tests on Windows, including an actual workspace locked by a child process, preservation of generated results and original errors, and bounded cleanup retries. Windows-only lock test skipped in Linux CI.",
+  "verification": "53 MCP tests on Windows; actual Copilot MCP generation returned HTTP 200 and correctly read a random marker from an explicitly approved source file outside its temporary workspace. Tests cover consent refusal, files, multiple directories, spaces, and unchanged write/shell denial. Windows lock test skipped in Linux CI.",
   "runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
@@ -21,9 +21,9 @@
     "base_commit": "f033db1e04e79e585af29735903ff263eaa53a6f",
     "source_state": "workspace export; exact runtime changes committed in this MCP release",
     "sha256": {
-      "codex-bridge.mjs": "6bf2b1eab63b9916c130d3a3ee5bc685932e3f9ecef6f6d60fca4a88d0fe63d0",
+      "codex-bridge.mjs": "9276987e1b7f3e8c8de9f13fbcb24e704ce4ebd297ac9dddb7d2477591bc4c7d",
       "codex-runtime.mjs": "fa6f25325ba835a12c3eb8004a2f7d8cf5fb7efeca290d421ccf551072bd63ac",
-      "local-agents.mjs": "e0fb6278a4dcc23abaad2d4809cdcd56aef1d40db97874c2fc5bff072ba6a364",
+      "local-agents.mjs": "8413e05c575139289f405fdbe1742b4fe07e2bff558c365434fc38d17234aeeb",
       "gemini-auth.mjs": "76bb604359d969496371361160f63f0cd811f8f90113d00e5ae6f15c3325b6fb",
       "cli-login-session.mjs": "2c526e259c72f420972cec0884a12f1cb8c31b0e7e4e7c540ac42b3ec0064c21",
       "antigravity.mjs": "2ceb542cf2b2e704c253c802bc3ded4e7614f13f81eb1e723e3ca4f6451839e4",
@@ -36,9 +36,9 @@
     "base_release": "v1.5.14",
     "sha256": {
       "install.mjs": "b5ff0160aca48af3c80dd1055befab70ebeba0c38f7ed214ec4aac29f3af0309",
-      "runtime/bridge-update.mjs": "dbe77d92f9c3b164914afdfeed9e87c9cec0202682c860a14d4c5a8e1d125ca1",
+      "runtime/bridge-update.mjs": "80391ca3e7b2b71a5e14a345e9bf8eb2225325342be6c0dc9334122e16d011b7",
       "runtime/codex-service.mjs": "cc261e1aefe2d74576ca9ca989ab905ceeb59cb054a9ec74ee15f4f80290386b",
-      "runtime/codex-bridge.mjs": "6bf2b1eab63b9916c130d3a3ee5bc685932e3f9ecef6f6d60fca4a88d0fe63d0",
+      "runtime/codex-bridge.mjs": "9276987e1b7f3e8c8de9f13fbcb24e704ce4ebd297ac9dddb7d2477591bc4c7d",
       "install-cli.mjs": "dfd18cb3f615d7c976f1d58cf36dfbb42a99dc7ea99c815c7eee73f8d1e21f93"
     },
     "hash_format": "Committed LF source bytes",
@@ -48,11 +48,10 @@
     "base_release": "v1.5.15",
     "sha256": {
       "local-auth-status.mjs": "3346c2bffc7a0f956934fe65912c2b2185405ae82ce873eb575f487563448e45",
-      "codex-bridge.mjs": "6bf2b1eab63b9916c130d3a3ee5bc685932e3f9ecef6f6d60fca4a88d0fe63d0",
-      "bridge-update.mjs": "dbe77d92f9c3b164914afdfeed9e87c9cec0202682c860a14d4c5a8e1d125ca1"
+      "codex-bridge.mjs": "9276987e1b7f3e8c8de9f13fbcb24e704ce4ebd297ac9dddb7d2477591bc4c7d",
+      "bridge-update.mjs": "80391ca3e7b2b71a5e14a345e9bf8eb2225325342be6c0dc9334122e16d011b7"
     },
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
-  },
-  "published_installer_sha256": "f429db24351ed27ea30bc8a97b88345865f4e0cd616d9b6b817ba4166f63d330"
+  }
 }
