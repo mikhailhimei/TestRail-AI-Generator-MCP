@@ -10,6 +10,7 @@ import { createChatChannel } from './codex-chat.mjs';
 import { createAutotestJobs } from './codex-autotests.mjs';
 
 import { runLocalAgent, agentCommand } from './local-agents.mjs';
+import { removeTemporaryWorkspace } from './temp-workspace.mjs';
 import { geminiAuthStatus, openGeminiLogin, openCliLogin } from './gemini-auth.mjs';
 import { BRIDGE_RUNTIME_VERSION } from './bridge-update.mjs';
 import { createAuthStatusReader } from './local-auth-status.mjs';
@@ -195,7 +196,7 @@ async function generateLocalAgent(agent, { prompt, systemPrompt, model, images, 
       prompt: `${instruction} ${allowSourceRead === true ? SOURCE_INSTRUCTION : 'Не используй инструменты и не изменяй файлы. Используй только переданные данные и вложения.'}\n\nИНСТРУКЦИЯ:\n${systemPrompt}\n\nЗАДАЧА:\n${prompt}` });
     checkGenerationError(text);
     return text;
-  } finally { await rm(cwd, { recursive: true, force: true }); }
+  } finally { await removeTemporaryWorkspace(cwd); }
 }
 
 function validPayload(data) {
