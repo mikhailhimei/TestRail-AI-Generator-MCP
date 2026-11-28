@@ -9,7 +9,8 @@ import { existsSync, constants } from 'node:fs';
 import { createChatChannel } from './codex-chat.mjs';
 import { createAutotestJobs } from './codex-autotests.mjs';
 
-import { runLocalAgent } from './local-agents.mjs';
+import { runLocalAgent, agentCommand } from './local-agents.mjs';
+import { geminiAuthStatus, openGeminiLogin, openCliLogin } from './gemini-auth.mjs';
 
 const MAX_BODY = 12 * 1024 * 1024;
 const TIMEOUT = 300_000;
@@ -205,10 +206,18 @@ function validPayload(data) {
       typeof image === 'string' && /^data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+/=]+$/.test(image));
 }
 
-export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, confirmPair = async () => false, chatOptions, autotestOptions }) {
+export function agentLoginCommand(agent) {
+  const [binary, prefix] = agent === 'codex' ? codexCommand() : agentCommand(agent);
+  return [binary, [...prefix, ...(['codex', 'copilot-mcp'].includes(agent) ? ['login'] : [])]];
+}
+
+export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, confirmPair = async () => false, chatOptions, autotestOptions,
+  geminiAuth = geminiAuthStatus, geminiLogin = () => openGeminiLogin(agentCommand('gemini-mcp')),
+  loginAgent = agent => agent === 'gemini-mcp' ? geminiLogin() : openCliLogin(agentLoginCommand(agent), agent) }) {
   if (!token || token.length < 32) throw new Error('Токен сервера должен содержать минимум 32 символа');
   let busy = false;
   let pairing = false;
+  let lastLogin = 0;
   let activeModel = null;
   let activeAgent = 'codex';
   const chat = createChatChannel(chatOptions);
@@ -243,7 +252,30 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
     }
     const auth = Buffer.from(req.headers.authorization || '');
     const expected = Buffer.from(`Bearer ${token}`);
-    if (auth.length !== expected.length || !timingSafeEqual(auth, expected)) return reply(401, { error: 'Неверный токен локального сервера' });
+    const authenticated = auth.length === expected.length && timingSafeEqual(auth, expected);
+    const login = /^\/auth\/(codex|gemini-mcp|copilot-mcp|qwen-mcp)\/login$/.exec(req.url);
+    if (login && req.method === 'POST') {
+      if (!origin) return reply(403, { error: 'Вход доступен только из расширения Chrome' });
+      if (busy || autotests.busy) return reply(409, { error: 'Дождитесь завершения генерации' });
+      if (pairing) return reply(409, { error: 'Подтвердите действие в окне сервера' });
+      if (Date.now() - lastLogin < 10_000) return reply(429, { error: 'Окно входа уже открывается. Подождите несколько секунд.' });
+      // Before pairing, require local consent. Never return the bridge token here.
+      pairing = true;
+      try {
+        if (!authenticated && (auth.length || !await confirmPair(origin))) return reply(403, { error: 'Запуск входа не подтверждён в окне сервера' });
+        lastLogin = Date.now();
+        await loginAgent(login[1]);
+        return reply(202, { opened: true });
+      } catch (error) {
+        lastLogin = 0;
+        return reply(400, { error: error.message });
+      } finally { pairing = false; }
+    }
+    if (!authenticated) return reply(401, { error: 'Неверный токен локального сервера' });
+    if (req.url === '/auth/gemini-mcp' && req.method === 'GET') {
+      try { return reply(200, await geminiAuth()); }
+      catch (error) { return reply(400, { error: error.message }); }
+    }
     const health = /^\/health(?:\/(gemini-mcp|copilot-mcp))?$/.exec(req.url);
     if (req.method === 'GET' && health) return reply(200, { status: 'ok', busy: busy || autotests.busy,
       model: activeAgent === (health[1] || 'codex') ? activeModel : null, autotestCaseActions: true });
@@ -344,7 +376,7 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
         : await generate(data, controller.signal, onModel);
       reply(200, { text, model: activeModel });
     } catch (err) {
-      reply(controller.signal.aborted ? 504 : 502, { error: controller.signal.aborted
+      reply(controller.signal.aborted ? 504 : err?.code === 'GEMINI_AUTH_REQUIRED' ? 409 : 502, { code: err?.code, error: controller.signal.aborted
         ? 'Генерация отменена или превышено время ожидания'
         : err instanceof Error ? err.message : 'Ошибка Codex' });
     } finally {

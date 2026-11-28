@@ -1,15 +1,18 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { requireGeminiAuth, GEMINI_LOGIN_MESSAGE } from './gemini-auth.mjs';
 
 export function localAgentLabel(agent) {
   return agent === 'gemini-mcp' ? 'Gemini MCP' : agent === 'copilot-mcp' ? 'Copilot MCP' : 'Codex';
 }
 
 export function agentCommand(agent) {
+  if (!['gemini-mcp', 'copilot-mcp', 'qwen-mcp'].includes(agent)) throw Error('Неизвестный CLI');
   const gemini = agent === 'gemini-mcp';
-  const executable = gemini ? 'gemini' : 'copilot';
-  const configured = process.env[gemini ? 'GEMINI_BIN' : 'COPILOT_BIN'];
+  const qwen = agent === 'qwen-mcp';
+  const executable = qwen ? 'qwen' : gemini ? 'gemini' : 'copilot';
+  const configured = process.env[qwen ? 'QWEN_BIN' : gemini ? 'GEMINI_BIN' : 'COPILOT_BIN'];
   if (configured) return /\.[cm]?js$/i.test(configured)
     ? [process.execPath, [configured]] : [configured, []];
   if (process.platform === 'win32') {
@@ -18,7 +21,7 @@ export function agentCommand(agent) {
       const dir = directory.replace(/^"|"$/g, '');
       const exe = path.join(dir, executable + '.exe');
       if (existsSync(exe)) return [exe, []];
-      const module = gemini ? '@google/gemini-cli/bundle/gemini.js' : '@github/copilot/npm-loader.js';
+      const module = qwen ? '@qwen-code/qwen-code/cli-entry.js' : gemini ? '@google/gemini-cli/bundle/gemini.js' : '@github/copilot/npm-loader.js';
       const script = path.join(dir, 'node_modules', module);
       if (existsSync(script)) return [process.execPath, [script]];
     }
@@ -82,7 +85,9 @@ export function runJsonCli({ command, args, cwd, prompt, signal, label, onEvent 
       if (pending) handleLine(pending);
       if (signal.aborted) reject(signal.reason);
       else if (code === 0 && !failure) resolve();
-      else reject(Error(redactCliOutput(failure || `${label} завершился с кодом ${code}. ${diagnostics.trim()}`)));
+      else if (label === 'Gemini MCP' && (code === 41 || /Please set an Auth method/i.test(failure + diagnostics))) {
+        reject(Object.assign(Error(GEMINI_LOGIN_MESSAGE), { code: 'GEMINI_AUTH_REQUIRED' }));
+      } else reject(Error(redactCliOutput(failure || `${label} завершился с кодом ${code}. ${diagnostics.trim()}`)));
     });
     child.stdin.end(prompt);
   });
@@ -90,6 +95,7 @@ export function runJsonCli({ command, args, cwd, prompt, signal, label, onEvent 
 
 export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachments = [], report, onModel = () => {} }) {
   const gemini = agent === 'gemini-mcp';
+  if (gemini) await requireGeminiAuth();
   const editing = Boolean(report);
   const label = localAgentLabel(agent);
   const args = gemini

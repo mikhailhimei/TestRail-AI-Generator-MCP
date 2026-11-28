@@ -7,7 +7,7 @@ import { createBridge } from '../testrail-chat/runtime/codex-bridge.mjs';
 
 test('Codex, Gemini and Copilot generation accept the mock task and request plain JSON', async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'mcp-json-agents-'));
-  const saved = { CODEX_BIN: process.env.CODEX_BIN, GEMINI_BIN: process.env.GEMINI_BIN, COPILOT_BIN: process.env.COPILOT_BIN };
+  const saved = { CODEX_BIN: process.env.CODEX_BIN, GEMINI_BIN: process.env.GEMINI_BIN, COPILOT_BIN: process.env.COPILOT_BIN, GEMINI_API_KEY: process.env.GEMINI_API_KEY };
   const fixture = path.join(dir, 'cli.mjs');
   await writeFile(fixture, `import { writeFile } from 'node:fs/promises';
 let text='';for await(const chunk of process.stdin)text+=chunk;
@@ -17,6 +17,7 @@ if(process.argv.includes('--output-last-message'))await writeFile(process.argv[p
 else {console.log(JSON.stringify({type:'message',role:'assistant',content}));console.log(JSON.stringify({type:'assistant.message',data:{content}}));}
 `);
   for (const name of Object.keys(saved)) process.env[name] = fixture;
+  process.env.GEMINI_API_KEY = 'test-key-for-fake-cli';
   const token = 'test'.repeat(16);
   const server = createBridge({ token });
   try {

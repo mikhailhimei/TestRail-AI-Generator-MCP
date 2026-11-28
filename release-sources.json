@@ -1,11 +1,11 @@
 {
-  "release": "v1.5.13",
+  "release": "v1.5.14",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
-    "compatibility": "Use the current extension build that sends TestRail case type to autotest generation."
+    "compatibility": "Requires current extension with Authorize before Connect for Codex, Gemini MCP, Copilot MCP and Qwen MCP; extension distributed separately."
   },
-  "verification": "21 MCP tests passed; one-hour timeout, cancellation, restart persistence, missing-job HTTP recovery and follow-up history; unified installer ZIP integrity and SHA-256. No manual macOS/Linux installation performed.",
+  "verification": "27 MCP tests and 19 extension/integration checks passed; before-pairing consent, CLI selection, all four button sequences, autosave; installer ZIP integrity, Unix launcher permissions, line endings and SHA-256. No real account login or manual macOS/Linux installation performed.",
   "runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
@@ -15,5 +15,17 @@
       "scripts/codex-service.mjs"
     ],
     "integration": "Ports only autotest persistence, continuation and context recovery; sets the MCP autotest deadline to 60 minutes. Preserves other MCP v1.5.12 behavior."
+  },
+  "authorization_update": {
+    "repository": "mikhailhimei/TestRail-AI-Generator",
+    "base_commit": "f033db1e04e79e585af29735903ff263eaa53a6f",
+    "source_state": "workspace export; exact runtime changes committed in this MCP release",
+    "sha256": {
+      "codex-bridge.mjs": "69a80d792e586b078ea0e8cdea5e99acdb65b0db72119dc1f8f4d3cf09fa062e",
+      "codex-runtime.mjs": "d457d12847f31c771abb1a8582d0b3f4041755732ccd14c5437633c583a07b9c",
+      "local-agents.mjs": "52990a4ff00b0c8388530b647f6b9672a0bcf82f487357720ac1ae501059d29c",
+      "gemini-auth.mjs": "9edab88741e0ca4769b0f357a660d893c97ba0f172443493f83fec559167ffac"
+    },
+    "preserved": "v1.5.13 autotest recovery, follow-up history, cancellation and one-hour deadline; installer artifact policy unchanged."
   }
 }

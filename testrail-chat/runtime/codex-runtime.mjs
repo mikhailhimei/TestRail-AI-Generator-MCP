@@ -45,7 +45,7 @@ export async function ensureBridgeToken(root, legacyRoots = [], configuredToken 
 
 export function pairingDialogCommand(origin, platform = process.platform) {
   if (!/^chrome-extension:\/\/[a-p]{32}$/.test(origin)) throw Error('Недопустимый источник подключения');
-  const text = `Расширение ${origin} запрашивает подключение к TestRail AI Generator.\n\nЕсли вы только что нажали «Подключить чат» или «Подключить Codex» в расширении, разрешите подключение. Иначе откажитесь.`;
+  const text = `Расширение ${origin} запрашивает доступ к TestRail AI Generator.\n\nЕсли вы только что нажали «Авторизоваться» или «Подключить» в расширении, разрешите действие. Иначе откажитесь.`;
   if (platform === 'win32') {
     const script = `Add-Type -AssemblyName System.Windows.Forms; $answer = [System.Windows.Forms.MessageBox]::Show('${text.replace(/'/g, "''")}', 'TestRail AI Generator', [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Question, [System.Windows.Forms.MessageBoxDefaultButton]::Button2); if ($answer -eq [System.Windows.Forms.DialogResult]::Yes) { exit 0 } else { exit 1 }`;
     return ['powershell.exe', ['-NoProfile', '-NonInteractive', '-STA', '-WindowStyle', 'Hidden', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')]];
