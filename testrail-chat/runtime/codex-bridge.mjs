@@ -12,6 +12,7 @@ import { createAutotestJobs } from './codex-autotests.mjs';
 import { runLocalAgent, agentCommand } from './local-agents.mjs';
 import { geminiAuthStatus, openGeminiLogin, openCliLogin } from './gemini-auth.mjs';
 import { BRIDGE_RUNTIME_VERSION } from './bridge-update.mjs';
+import { createAuthStatusReader } from './local-auth-status.mjs';
 
 const MAX_BODY = 12 * 1024 * 1024;
 const TIMEOUT = 300_000;
@@ -214,7 +215,7 @@ export function agentLoginCommand(agent) {
 
 export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, confirmPair = async () => false, chatOptions, autotestOptions,
   geminiAuth = geminiAuthStatus, geminiLogin = () => openGeminiLogin(agentCommand('gemini-mcp')),
-  loginAgent = agent => agent === 'gemini-mcp' ? geminiLogin() : openCliLogin(agentLoginCommand(agent), agent) }) {
+  loginAgent = agent => agent === 'gemini-mcp' ? geminiLogin() : openCliLogin(agentLoginCommand(agent), agent), authStatus }) {
   if (!token || token.length < 32) throw new Error('Токен сервера должен содержать минимум 32 символа');
   let busy = false;
   let pairing = false;
@@ -223,6 +224,7 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
   let activeAgent = 'codex';
   const chat = createChatChannel(chatOptions);
   const autotests = createAutotestJobs({ command: codexCommand, ...autotestOptions });
+  const readAuthStatus = authStatus || createAuthStatusReader({ command: agent => agent === 'codex' ? codexCommand() : agentCommand(agent) });
   const server = http.createServer(async (req, res) => {
     const origin = req.headers.origin;
     const reply = (status, body) => {
@@ -254,6 +256,13 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
     const auth = Buffer.from(req.headers.authorization || '');
     const expected = Buffer.from(`Bearer ${token}`);
     const authenticated = auth.length === expected.length && timingSafeEqual(auth, expected);
+    const status = /^\/auth\/(codex|gemini-mcp|copilot-mcp|qwen-mcp)\/status$/.exec(req.url);
+    if (status && req.method === 'GET') {
+      if (!origin && !authenticated) return reply(403, { error: 'Проверка входа доступна только из расширения Chrome' });
+      const result = busy || autotests.busy ? { authenticated: null, basis: 'busy' } : await readAuthStatus(status[1]);
+      return reply(200, { authenticated: typeof result?.authenticated === 'boolean' ? result.authenticated : null,
+        basis: ['cli', 'saved-session', 'configured', 'secure-storage', 'busy', 'unavailable'].includes(result?.basis) ? result.basis : 'unavailable' });
+    }
     const login = /^\/auth\/(codex|gemini-mcp|copilot-mcp|qwen-mcp)\/login$/.exec(req.url);
     if (login && req.method === 'POST') {
       if (!origin) return reply(403, { error: 'Вход доступен только из расширения Chrome' });
@@ -266,6 +275,7 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
         if (!authenticated && (auth.length || !await confirmPair(origin))) return reply(403, { error: 'Запуск входа не подтверждён в окне сервера' });
         lastLogin = Date.now();
         await loginAgent(login[1]);
+        readAuthStatus.clear?.(login[1]);
         return reply(202, { opened: true });
       } catch (error) {
         lastLogin = 0;
