@@ -1,7 +1,8 @@
-import { readFile } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 
 export const GEMINI_LOGIN_MESSAGE = 'Войдите в Google, чтобы использовать Gemini. Откройте Настройки → Gemini MCP → «Авторизоваться».';
@@ -72,7 +73,30 @@ export function geminiLoginCommand(command, platform = process.platform) {
   return ['x-terminal-emulator', ['-e', binary, ...args]];
 }
 
-export async function openCliLogin(command, label = 'Gemini') {
+// A detached console spawned by the background service can remain invisible on Windows.
+// Use ShellExecute through Start-Process and wait for a receipt from the new console.
+export function windowsLoginLauncher(command, receipt) {
+  const [, terminalArgs] = geminiLoginCommand(command, 'win32');
+  const invoke = Buffer.from(terminalArgs.at(-1), 'base64').toString('utf16le');
+  const interactive = `$ErrorActionPreference = 'Stop'; [Console]::Title = 'MCP login'; [IO.File]::WriteAllText(${psQuote(receipt)}, 'ready'); ${invoke}`;
+  const encoded = Buffer.from(interactive, 'utf16le').toString('base64');
+  const helper = `$ErrorActionPreference = 'Stop'; $loginWindow = Start-Process -FilePath powershell.exe -ArgumentList '-NoProfile -NoExit -EncodedCommand ${encoded}' -WorkingDirectory ${psQuote(homedir())} -WindowStyle Normal -PassThru; $deadline = [DateTime]::UtcNow.AddSeconds(8); while (!(Test-Path -LiteralPath ${psQuote(receipt)})) { if ($loginWindow.HasExited) { throw 'Login terminal exited before startup' }; if ([DateTime]::UtcNow -gt $deadline) { Stop-Process -Id $loginWindow.Id -ErrorAction SilentlyContinue; throw 'Login terminal did not confirm startup' }; Start-Sleep -Milliseconds 100; $loginWindow.Refresh() }; Write-Output $loginWindow.Id`;
+  return ['powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(helper, 'utf16le').toString('base64')]];
+}
+
+export async function openCliLogin(command, label = 'Gemini', { platform = process.platform, execute = promisify(execFile) } = {}) {
+  if (platform === 'win32') {
+    const directory = await mkdtemp(path.join(tmpdir(), 'mcp-login-'));
+    try {
+      const [binary, args] = windowsLoginLauncher(command, path.join(directory, 'started'));
+      const { stdout } = await execute(binary, args, { cwd: homedir(), windowsHide: true, timeout: 12000, maxBuffer: 16384 });
+      const pid = Number(stdout.trim());
+      if (!Number.isSafeInteger(pid) || pid <= 0) throw Error('Missing login process');
+      return { pid };
+    } catch {
+      throw Error(`Не удалось открыть окно входа в ${label}. Повторите попытку.`);
+    } finally { await rm(directory, { recursive: true, force: true }); }
+  }
   const [binary, args] = geminiLoginCommand(command);
   await new Promise((resolve, reject) => {
     // A visible terminal is intentional: the user requested the interactive CLI login.

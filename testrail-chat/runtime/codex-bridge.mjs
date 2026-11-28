@@ -273,8 +273,8 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
       pairing = true;
       try {
         if (!authenticated && (auth.length || !await confirmPair(origin))) return reply(403, { error: 'Запуск входа не подтверждён в окне сервера' });
-        lastLogin = Date.now();
         await loginAgent(login[1]);
+        lastLogin = Date.now();
         readAuthStatus.clear?.(login[1]);
         return reply(202, { opened: true, authenticated: null });
       } catch (error) {

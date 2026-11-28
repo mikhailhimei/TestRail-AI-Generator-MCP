@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { geminiAuthStatus, requireGeminiAuth, geminiLoginCommand, GEMINI_LOGIN_MESSAGE } from '../testrail-chat/runtime/gemini-auth.mjs';
+import { geminiAuthStatus, requireGeminiAuth, geminiLoginCommand, windowsLoginLauncher, openCliLogin, GEMINI_LOGIN_MESSAGE } from '../testrail-chat/runtime/gemini-auth.mjs';
 import { runJsonCli } from '../testrail-chat/runtime/local-agents.mjs';
 import { createBridge, agentLoginCommand } from '../testrail-chat/runtime/codex-bridge.mjs';
 
@@ -44,6 +44,36 @@ test('CLI auth exit is a useful login action instead of raw diagnostics', async 
     args: ['-e', 'process.stderr.write("Please set an Auth method"); process.exitCode = 41;'],
     cwd: tmpdir(), prompt: '', signal: new AbortController().signal, label: 'Gemini MCP', onEvent: () => {} }),
   { code: 'GEMINI_AUTH_REQUIRED', message: GEMINI_LOGIN_MESSAGE });
+});
+
+test('Windows login explicitly opens a visible console and waits for its startup receipt', async () => {
+  const [, args] = windowsLoginLauncher(['node', ['literal $(value)']], "C:\\User's files\\receipt");
+  const script = Buffer.from(args.at(-1), 'base64').toString('utf16le');
+  assert.match(script, /Start-Process.*-WindowStyle Normal -PassThru/);
+  assert.match(script, /while \(!\(Test-Path -LiteralPath 'C:\\User''s files\\receipt'\)\)/);
+  assert.match(script, /HasExited/);
+  assert.match(script, /Stop-Process -Id \$loginWindow.Id/);
+  assert.deepEqual(await openCliLogin(['node', []], 'Gemini', { platform: 'win32', execute: async (_, __, options) => {
+    assert.equal(options.windowsHide, true, 'only the helper is hidden');
+    return { stdout: '123\r\n' };
+  } }), { pid: 123 });
+  for (const execute of [async () => { throw Error('startup timeout'); }, async () => ({ stdout: '' })]) {
+    await assert.rejects(openCliLogin(['node', []], 'Gemini', { platform: 'win32', execute }), /Не удалось открыть окно входа/);
+  }
+});
+
+test('a failed terminal startup permits an immediate retry', async () => {
+  let attempts = 0;
+  const token = 'x'.repeat(32);
+  const server = createBridge({ token, loginAgent: async () => { if (++attempts === 1) throw Error('terminal startup failed'); } });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const url = `http://127.0.0.1:${server.address().port}/auth/gemini-mcp/login`;
+  const headers = { Authorization: `Bearer ${token}`, Origin: `chrome-extension://${'a'.repeat(32)}` };
+  try {
+    assert.equal((await fetch(url, { method: 'POST', headers })).status, 400);
+    assert.equal((await fetch(url, { method: 'POST', headers })).status, 202);
+    assert.equal(attempts, 2);
+  } finally { await new Promise(resolve => server.close(resolve)); }
 });
 
 test('Gemini login requires extension origin and permission, limits repeated launches', async () => {
