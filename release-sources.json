@@ -39,5 +39,6 @@
     },
     "hash_format": "Committed LF source bytes",
     "preserved": "All prior auth flows, tokens, plugin caches, one-hour autotest deadline and restart recovery."
-  }
+  },
+  "published_installer_sha256": "244b258a151fd8118c28493fb145d29ce4a75c40716c47507d1120ec02507362"
 }
