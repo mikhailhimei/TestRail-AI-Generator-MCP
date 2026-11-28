@@ -2,26 +2,58 @@ import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 
 export const GEMINI_LOGIN_MESSAGE = 'Войдите в Google, чтобы использовать Gemini. Откройте Настройки → Gemini MCP → «Авторизоваться».';
 
-// This is a local configuration check, not a request to the model or a token validation.
-export async function geminiAuthStatus({ env = process.env, home = homedir() } = {}) {
+let rejectedSession = null;
+const directoryFor = (env, home) => path.join(env.GEMINI_CLI_HOME || home, '.gemini');
+const identityFor = (settings, credentials) => createHash('sha256').update(JSON.stringify({ settings, credentials })).digest('hex');
+async function readAuthJson(filename) {
+  try { return JSON.parse(await readFile(filename, 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+}
+
+// The UI and generation use the same local session snapshot. CLI rejection takes precedence.
+export async function geminiAuthState({ env = process.env, home = homedir(), now = Date.now() } = {}) {
   if (env.GEMINI_API_KEY?.trim() || env.GOOGLE_API_KEY?.trim() ||
-      env.GOOGLE_GENAI_USE_VERTEXAI === 'true' || env.GOOGLE_GENAI_USE_GCA === 'true') {
-    return { configured: true };
+      env.GOOGLE_GENAI_USE_VERTEXAI === 'true') {
+    return { configured: true, authenticated: null, basis: 'configured' };
   }
   try {
-    const settings = JSON.parse(await readFile(path.join(env.GEMINI_CLI_HOME || home, '.gemini', 'settings.json'), 'utf8'));
-    return { configured: Boolean(settings.security?.auth?.selectedType || settings.selectedAuthType) };
+    const directory = directoryFor(env, home);
+    const settings = await readAuthJson(path.join(directory, 'settings.json'));
+    const method = settings?.security?.auth?.selectedType || settings?.selectedAuthType;
+    const configured = Boolean(method || env.GOOGLE_GENAI_USE_GCA === 'true');
+    if (!configured) return { configured: false, authenticated: false, basis: 'saved-session' };
+    if (method && method !== 'oauth-personal') return { configured: true, authenticated: null, basis: 'configured' };
+    if (env.GEMINI_FORCE_ENCRYPTED_FILE_STORAGE === 'true') return { configured: true, authenticated: null, basis: 'secure-storage' };
+    const credentials = await readAuthJson(path.join(directory, 'oauth_creds.json'));
+    if (credentials && identityFor(settings, credentials) === rejectedSession) return { configured: true, authenticated: false, basis: 'cli' };
+    const hasRefresh = typeof credentials?.refresh_token === 'string' && Boolean(credentials.refresh_token.trim());
+    const hasAccess = typeof credentials?.access_token === 'string' && Boolean(credentials.access_token.trim()) && Number(credentials.expiry_date) > now;
+    return { configured: true, authenticated: Boolean(hasRefresh || hasAccess), basis: 'saved-session' };
   } catch (error) {
-    if (error.code === 'ENOENT') return { configured: false };
     throw Error('Не удалось прочитать настройки Gemini CLI. Проверьте файл .gemini/settings.json.');
   }
 }
 
+export async function geminiAuthStatus(options) {
+  return { configured: (await geminiAuthState(options)).configured };
+}
+
+export async function recordGeminiAuthFailure({ env = process.env, home = homedir() } = {}) {
+  try {
+    const directory = directoryFor(env, home);
+    const settings = await readAuthJson(path.join(directory, 'settings.json'));
+    const credentials = await readAuthJson(path.join(directory, 'oauth_creds.json'));
+    if (credentials) rejectedSession = identityFor(settings, credentials);
+  } catch { /* Never replace the CLI's original error with a snapshot read failure. */ }
+}
+
 export async function requireGeminiAuth(options) {
-  if (!(await geminiAuthStatus(options)).configured) throw Object.assign(Error(GEMINI_LOGIN_MESSAGE), { code: 'GEMINI_AUTH_REQUIRED' });
+  const state = await geminiAuthState(options);
+  if (!state.configured || state.authenticated === false) throw Object.assign(Error(GEMINI_LOGIN_MESSAGE), { code: 'GEMINI_AUTH_REQUIRED' });
 }
 
 const psQuote = value => "'" + value.replace(/'/g, "''") + "'";

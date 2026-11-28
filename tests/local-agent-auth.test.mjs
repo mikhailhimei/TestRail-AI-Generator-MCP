@@ -21,6 +21,7 @@ test('Gemini preflight handles missing settings, selected login, environment and
     const filename = path.join(home, '.gemini', 'settings.json');
     await writeFile(filename, JSON.stringify({ security: { auth: { selectedType: 'oauth-personal' } } }));
     assert.deepEqual(await geminiAuthStatus(options), { configured: true });
+    await writeFile(path.join(home, '.gemini', 'oauth_creds.json'), JSON.stringify({ refresh_token: 'test-refresh' }));
     await requireGeminiAuth(options);
     assert.deepEqual(await geminiAuthStatus({ home: tmpdir(), env: { GEMINI_CLI_HOME: home } }), { configured: true });
     await writeFile(filename, '{}');
@@ -81,7 +82,7 @@ test('all MCP agents can authorize before pairing only after local consent', asy
       consent = true;
       const response = await login();
       assert.equal(response.status, 202);
-      assert.deepEqual(await response.json(), { opened: true }, 'login never exposes or creates a pairing token');
+      assert.deepEqual(await response.json(), { opened: true, authenticated: null }, 'opening login never confirms authentication or exposes a pairing token');
       assert.deepEqual(launched, [agent]);
       assert.equal(prompts, 2);
       assert.equal((await fetch(`${base}/health`)).status, 401, 'authorization does not pair the extension');

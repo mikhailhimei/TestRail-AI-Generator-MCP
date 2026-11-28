@@ -276,7 +276,7 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
         lastLogin = Date.now();
         await loginAgent(login[1]);
         readAuthStatus.clear?.(login[1]);
-        return reply(202, { opened: true });
+        return reply(202, { opened: true, authenticated: null });
       } catch (error) {
         lastLogin = 0;
         return reply(400, { error: error.message });
@@ -387,6 +387,7 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
         : await generate(data, controller.signal, onModel);
       reply(200, { text, model: activeModel });
     } catch (err) {
+      if (['GEMINI_AUTH_REQUIRED', 'GEMINI_AUTH_FAILED'].includes(err?.code)) readAuthStatus.clear?.('gemini-mcp');
       reply(controller.signal.aborted ? 504 : err?.code === 'GEMINI_AUTH_REQUIRED' ? 409 : 502, { code: err?.code, error: controller.signal.aborted
         ? 'Генерация отменена или превышено время ожидания'
         : err instanceof Error ? err.message : 'Ошибка Codex' });

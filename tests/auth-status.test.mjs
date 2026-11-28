@@ -5,6 +5,8 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { localAuthStatus, probeCopilotAuth, createAuthStatusReader } from '../testrail-chat/runtime/local-auth-status.mjs';
 import { createBridge } from '../testrail-chat/runtime/codex-bridge.mjs';
+import { requireGeminiAuth, recordGeminiAuthFailure } from '../testrail-chat/runtime/gemini-auth.mjs';
+import { runJsonCli } from '../testrail-chat/runtime/local-agents.mjs';
 
 test('saved OAuth login differs from a selected method, expired token, configured key and logout', async () => {
   const home = await mkdtemp(path.join(tmpdir(), 'auth-status-'));
@@ -45,6 +47,72 @@ test('Codex uses login status without prompts and distinguishes logged out from 
   assert.equal((await localAuthStatus('codex', { command, run: async () => { throw { code: 1, stderr: 'Not logged in' }; } })).authenticated, false);
   assert.equal((await localAuthStatus('codex', { command, run: async () => { throw { code: 1, stderr: 'Invalid settings' }; } })).authenticated, null);
   assert.equal((await localAuthStatus('codex', { command, run: async () => { throw { code: 'ENOENT' }; } })).authenticated, null);
+});
+
+test('Gemini UI and preflight share a snapshot and CLI rejection lasts until the session changes', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'gemini-consistent-auth-'));
+  const root = path.join(home, '.gemini');
+  const options = { home, env: {} };
+  try {
+    await mkdir(root);
+    await writeFile(path.join(root, 'settings.json'), JSON.stringify({ security: { auth: { selectedType: 'oauth-personal' } } }));
+    await assert.rejects(requireGeminiAuth(options), { code: 'GEMINI_AUTH_REQUIRED' });
+    assert.equal((await localAuthStatus('gemini-mcp', options)).authenticated, false);
+    await writeFile(path.join(root, 'oauth_creds.json'), JSON.stringify({ refresh_token: 'rejected-session' }));
+    await requireGeminiAuth(options);
+    assert.equal((await localAuthStatus('gemini-mcp', options)).authenticated, true);
+    await recordGeminiAuthFailure(options);
+    assert.deepEqual(await localAuthStatus('gemini-mcp', options), { authenticated: false, basis: 'cli' });
+    await assert.rejects(requireGeminiAuth(options), { code: 'GEMINI_AUTH_REQUIRED' });
+    await writeFile(path.join(root, 'oauth_creds.json'), JSON.stringify({ refresh_token: 'new-session' }));
+    assert.equal((await localAuthStatus('gemini-mcp', options)).authenticated, true);
+    await requireGeminiAuth(options);
+  } finally { await rm(home, { recursive: true, force: true }); }
+});
+
+test('Gemini code 41 preserves the real sanitized failure instead of claiming no login was configured', async () => {
+  await assert.rejects(runJsonCli({ command: () => [process.execPath, []],
+    args: ['-e', 'process.stderr.write("Account requires GOOGLE_CLOUD_PROJECT; Bearer secret-value"); process.exitCode = 41;'],
+    cwd: tmpdir(), prompt: '', signal: new AbortController().signal, label: 'Gemini MCP', onEvent() {} }), error => {
+      assert.equal(error.code, 'GEMINI_AUTH_FAILED');
+      assert.match(error.message, /GOOGLE_CLOUD_PROJECT/);
+      assert.doesNotMatch(error.message, /secret-value|Войдите в Google/);
+      return true;
+    });
+});
+
+test('CLI rejection invalidates a cached true status and the login button can reappear immediately', async () => {
+  const home = await mkdtemp(path.join(tmpdir(), 'gemini-rejected-status-'));
+  const keys = ['GEMINI_CLI_HOME', 'GEMINI_BIN', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_GENAI_USE_GCA', 'GOOGLE_GENAI_USE_VERTEXAI'];
+  const original = Object.fromEntries(keys.map(key => [key, process.env[key]]));
+  let server;
+  try {
+    await mkdir(path.join(home, '.gemini'));
+    await writeFile(path.join(home, '.gemini', 'settings.json'), JSON.stringify({ security: { auth: { selectedType: 'oauth-personal' } } }));
+    await writeFile(path.join(home, '.gemini', 'oauth_creds.json'), JSON.stringify({ refresh_token: 'integration-session' }));
+    const script = path.join(home, 'gemini.mjs');
+    await writeFile(script, 'process.stdin.resume(); process.stderr.write("GOOGLE_CLOUD_PROJECT is required for this account"); process.exitCode=41;');
+    keys.forEach(key => { delete process.env[key]; });
+    process.env.GEMINI_CLI_HOME = home;
+    process.env.GEMINI_BIN = script;
+    const token = 't'.repeat(32);
+    server = createBridge({ token });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const base = `http://127.0.0.1:${server.address().port}`;
+    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+    const status = async () => (await fetch(base + '/auth/gemini-mcp/status', { headers })).json();
+    assert.equal((await status()).authenticated, true);
+    const response = await fetch(base + '/generate/gemini-mcp', { method: 'POST', headers,
+      body: JSON.stringify({ prompt: 'test', systemPrompt: 'test', model: '', images: [] }) });
+    const failure = await response.json();
+    assert.equal(failure.code, 'GEMINI_AUTH_FAILED');
+    assert.match(failure.error, /GOOGLE_CLOUD_PROJECT/);
+    assert.deepEqual(await status(), { authenticated: false, basis: 'cli' });
+  } finally {
+    if (server) await new Promise(resolve => server.close(resolve));
+    for (const [key, value] of Object.entries(original)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
+    await rm(home, { recursive: true, force: true });
+  }
 });
 
 test('Copilot reads only auth.getStatus from framed SDK responses and times out safely', async () => {

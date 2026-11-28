@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { requireGeminiAuth, GEMINI_LOGIN_MESSAGE } from './gemini-auth.mjs';
+import { requireGeminiAuth, recordGeminiAuthFailure, GEMINI_LOGIN_MESSAGE } from './gemini-auth.mjs';
 
 export function localAgentLabel(agent) {
   return agent === 'gemini-mcp' ? 'Gemini MCP' : agent === 'copilot-mcp' ? 'Copilot MCP' : 'Codex';
@@ -85,8 +85,11 @@ export function runJsonCli({ command, args, cwd, prompt, signal, label, onEvent 
       if (pending) handleLine(pending);
       if (signal.aborted) reject(signal.reason);
       else if (code === 0 && !failure) resolve();
-      else if (label === 'Gemini MCP' && (code === 41 || /Please set an Auth method/i.test(failure + diagnostics))) {
+      else if (label === 'Gemini MCP' && /Please set an Auth method/i.test(failure + diagnostics)) {
         reject(Object.assign(Error(GEMINI_LOGIN_MESSAGE), { code: 'GEMINI_AUTH_REQUIRED' }));
+      } else if (label === 'Gemini MCP' && code === 41) {
+        const detail = redactCliOutput((failure || diagnostics).trim());
+        reject(Object.assign(Error(`Gemini CLI отклонил авторизацию.${detail ? `\n${detail}` : ' CLI не сообщил причину. Проверьте вход и настройки аккаунта.'}`), { code: 'GEMINI_AUTH_FAILED' }));
       } else reject(Error(redactCliOutput(failure || `${label} завершился с кодом ${code}. ${diagnostics.trim()}`)));
     });
     child.stdin.end(prompt);
@@ -155,7 +158,10 @@ export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachm
         (event.type === 'result' && event.status === 'error')) {
       return event.error?.message || data.message || event.message || `Ошибка ${label}`;
     }
-  } });
+  } }).catch(async error => {
+    if (gemini && ['GEMINI_AUTH_REQUIRED', 'GEMINI_AUTH_FAILED'].includes(error?.code)) await recordGeminiAuthFailure();
+    throw error;
+  });
   flush();
   if (!editing && !text.trim()) throw Error(`${label}: CLI вернул пустой ответ.`);
   return text;

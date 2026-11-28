@@ -3,6 +3,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
+import { geminiAuthState } from './gemini-auth.mjs';
 
 const execute = promisify(execFile);
 const unknown = (basis = 'unavailable') => ({ authenticated: null, basis });
@@ -82,15 +83,8 @@ export async function localAuthStatus(agent, { command, env = process.env, home 
     }
     if (agent === 'copilot-mcp') return await copilotProbe(command());
     if (agent === 'gemini-mcp') {
-      const directory = path.join(env.GEMINI_CLI_HOME || home, '.gemini');
-      const settings = await jsonFile(path.join(directory, 'settings.json'));
-      const method = settings?.security?.auth?.selectedType || settings?.selectedAuthType;
-      if (env.GEMINI_API_KEY?.trim() || env.GOOGLE_API_KEY?.trim() || env.GOOGLE_GENAI_USE_VERTEXAI === 'true' ||
-          method === 'gemini-api-key' || method === 'vertex-ai') return unknown('configured');
-      if (!method && env.GOOGLE_GENAI_USE_GCA !== 'true') return { authenticated: false, basis: 'saved-session' };
-      if (method && method !== 'oauth-personal') return unknown('configured');
-      if (env.GEMINI_FORCE_ENCRYPTED_FILE_STORAGE === 'true') return unknown('secure-storage');
-      return savedSession(await jsonFile(path.join(directory, 'oauth_creds.json')), now);
+      const { configured, ...status } = await geminiAuthState({ env, home, now });
+      return status;
     }
     if (agent === 'qwen-mcp') {
       const directory = path.join(home, '.qwen');
