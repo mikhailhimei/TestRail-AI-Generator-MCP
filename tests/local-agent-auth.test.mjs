@@ -7,28 +7,13 @@ import { geminiAuthStatus, requireGeminiAuth, geminiLoginCommand, windowsLoginLa
 import { runJsonCli } from '../testrail-chat/runtime/local-agents.mjs';
 import { createBridge, agentLoginCommand } from '../testrail-chat/runtime/codex-bridge.mjs';
 
-test('Gemini preflight handles missing settings, selected login, environment and custom home', async () => {
-  const home = await mkdtemp(path.join(tmpdir(), 'gemini-auth-test-'));
-  const options = { env: {}, home };
-  try {
-    assert.deepEqual(await geminiAuthStatus(options), { configured: false });
-    await assert.rejects(requireGeminiAuth(options), { code: 'GEMINI_AUTH_REQUIRED', message: GEMINI_LOGIN_MESSAGE });
-    for (const env of [{ GEMINI_API_KEY: 'test' }, { GOOGLE_API_KEY: 'test' }, { GOOGLE_GENAI_USE_GCA: 'true' }, { GOOGLE_GENAI_USE_VERTEXAI: 'true' }]) {
-      assert.deepEqual(await geminiAuthStatus({ home, env }), { configured: true });
-    }
-    assert.deepEqual(await geminiAuthStatus({ home, env: { GOOGLE_GENAI_USE_GCA: 'false' } }), { configured: false });
-    await mkdir(path.join(home, '.gemini'));
-    const filename = path.join(home, '.gemini', 'settings.json');
-    await writeFile(filename, JSON.stringify({ security: { auth: { selectedType: 'oauth-personal' } } }));
-    assert.deepEqual(await geminiAuthStatus(options), { configured: true });
-    await writeFile(path.join(home, '.gemini', 'oauth_creds.json'), JSON.stringify({ refresh_token: 'test-refresh' }));
-    await requireGeminiAuth(options);
-    assert.deepEqual(await geminiAuthStatus({ home: tmpdir(), env: { GEMINI_CLI_HOME: home } }), { configured: true });
-    await writeFile(filename, '{}');
-    assert.deepEqual(await geminiAuthStatus(options), { configured: false });
-    await writeFile(filename, 'invalid json');
-    await assert.rejects(geminiAuthStatus(options), /Не удалось прочитать настройки/);
-  } finally { await rm(home, { recursive: true, force: true }); }
+test('Antigravity preflight respects the native probe, not legacy Gemini credentials', async () => {
+  for (const authenticated of [false, true, null]) {
+    const options = { probe: async () => ({ authenticated, basis: 'cli' }) };
+    assert.deepEqual(await geminiAuthStatus(options), { configured: authenticated !== false });
+    if (authenticated === false) await assert.rejects(requireGeminiAuth(options), { code: 'GEMINI_AUTH_REQUIRED', message: GEMINI_LOGIN_MESSAGE });
+    else await requireGeminiAuth(options);
+  }
 });
 
 test('interactive Windows launcher quotes executable paths and literal shell syntax', () => {
@@ -122,10 +107,10 @@ test('all MCP agents can authorize before pairing only after local consent', asy
 });
 
 test('each login uses the correct CLI and auth command, never a shell prompt', () => {
-  const saved = Object.fromEntries(['CODEX_BIN', 'GEMINI_BIN', 'COPILOT_BIN', 'QWEN_BIN'].map(key => [key, process.env[key]]));
+  const saved = Object.fromEntries(['CODEX_BIN', 'AGY_BIN', 'COPILOT_BIN', 'QWEN_BIN'].map(key => [key, process.env[key]]));
   try {
     for (const key of Object.keys(saved)) process.env[key] = `/test/${key}.mjs`;
-    for (const [agent, key, args] of [['codex', 'CODEX_BIN', ['login']], ['gemini-mcp', 'GEMINI_BIN', []],
+    for (const [agent, key, args] of [['codex', 'CODEX_BIN', ['login']], ['gemini-mcp', 'AGY_BIN', ['acp', '--login']],
       ['copilot-mcp', 'COPILOT_BIN', ['login']], ['qwen-mcp', 'QWEN_BIN', []]]) {
       assert.deepEqual(agentLoginCommand(agent), [process.execPath, [`/test/${key}.mjs`, ...args]]);
     }

@@ -11,7 +11,7 @@ import { runJsonCli } from '../testrail-chat/runtime/local-agents.mjs';
 test('saved OAuth login differs from a selected method, expired token, configured key and logout', async () => {
   const home = await mkdtemp(path.join(tmpdir(), 'auth-status-'));
   try {
-    for (const [agent, directory, method] of [['gemini-mcp', '.gemini', 'oauth-personal'], ['qwen-mcp', '.qwen', 'qwen-oauth']]) {
+    for (const [agent, directory, method] of [['qwen-mcp', '.qwen', 'qwen-oauth']]) {
       const root = path.join(home, directory);
       await mkdir(root);
       const options = { home, env: {}, now: 1000 };
@@ -30,11 +30,7 @@ test('saved OAuth login differs from a selected method, expired token, configure
       await rm(filename);
       assert.equal((await localAuthStatus(agent, options)).authenticated, false);
     }
-    assert.deepEqual(await localAuthStatus('gemini-mcp', { home, env: { GEMINI_API_KEY: 'unverified-key' } }), { authenticated: null, basis: 'configured' });
     assert.equal((await localAuthStatus('qwen-mcp', { home, env: { OPENAI_API_KEY: 'unverified-key' } })).authenticated, null);
-    assert.equal((await localAuthStatus('gemini-mcp', { home, env: { GEMINI_FORCE_ENCRYPTED_FILE_STORAGE: 'true' } })).authenticated, null);
-    await writeFile(path.join(home, '.gemini', 'oauth_creds.json'), 'invalid-json');
-    assert.equal((await localAuthStatus('gemini-mcp', { home, env: {} })).authenticated, null);
   } finally { await rm(home, { recursive: true, force: true }); }
 });
 
@@ -49,25 +45,9 @@ test('Codex uses login status without prompts and distinguishes logged out from 
   assert.equal((await localAuthStatus('codex', { command, run: async () => { throw { code: 'ENOENT' }; } })).authenticated, null);
 });
 
-test('Gemini UI and preflight share a snapshot and CLI rejection lasts until the session changes', async () => {
-  const home = await mkdtemp(path.join(tmpdir(), 'gemini-consistent-auth-'));
-  const root = path.join(home, '.gemini');
-  const options = { home, env: {} };
-  try {
-    await mkdir(root);
-    await writeFile(path.join(root, 'settings.json'), JSON.stringify({ security: { auth: { selectedType: 'oauth-personal' } } }));
-    await assert.rejects(requireGeminiAuth(options), { code: 'GEMINI_AUTH_REQUIRED' });
-    assert.equal((await localAuthStatus('gemini-mcp', options)).authenticated, false);
-    await writeFile(path.join(root, 'oauth_creds.json'), JSON.stringify({ refresh_token: 'rejected-session' }));
-    await requireGeminiAuth(options);
-    assert.equal((await localAuthStatus('gemini-mcp', options)).authenticated, true);
-    await recordGeminiAuthFailure(options);
-    assert.deepEqual(await localAuthStatus('gemini-mcp', options), { authenticated: false, basis: 'cli' });
-    await assert.rejects(requireGeminiAuth(options), { code: 'GEMINI_AUTH_REQUIRED' });
-    await writeFile(path.join(root, 'oauth_creds.json'), JSON.stringify({ refresh_token: 'new-session' }));
-    assert.equal((await localAuthStatus('gemini-mcp', options)).authenticated, true);
-    await requireGeminiAuth(options);
-  } finally { await rm(home, { recursive: true, force: true }); }
+test('Antigravity preflight ignores unconfirmed credentials', async () => {
+  await assert.rejects(requireGeminiAuth({ probe: async () => ({authenticated:false,basis:'cli'}) }), {code:'GEMINI_AUTH_REQUIRED'});
+  await requireGeminiAuth({ probe: async () => ({authenticated:true,basis:'cli'}) });
 });
 
 test('Gemini code 41 preserves the real sanitized failure instead of claiming no login was configured', async () => {
@@ -81,38 +61,18 @@ test('Gemini code 41 preserves the real sanitized failure instead of claiming no
     });
 });
 
-test('CLI rejection invalidates a cached true status and the login button can reappear immediately', async () => {
-  const home = await mkdtemp(path.join(tmpdir(), 'gemini-rejected-status-'));
-  const keys = ['GEMINI_CLI_HOME', 'GEMINI_BIN', 'GEMINI_API_KEY', 'GOOGLE_API_KEY', 'GOOGLE_GENAI_USE_GCA', 'GOOGLE_GENAI_USE_VERTEXAI'];
-  const original = Object.fromEntries(keys.map(key => [key, process.env[key]]));
-  let server;
+test('Antigravity ACP status changes after login and never returns account details', async () => {
+  const { probeAntigravityAuth } = await import('../testrail-chat/runtime/antigravity.mjs');
+  const home = await mkdtemp(path.join(tmpdir(), 'agy-status-'));
+  const script = path.join(home, 'agy.mjs');
   try {
-    await mkdir(path.join(home, '.gemini'));
-    await writeFile(path.join(home, '.gemini', 'settings.json'), JSON.stringify({ security: { auth: { selectedType: 'oauth-personal' } } }));
-    await writeFile(path.join(home, '.gemini', 'oauth_creds.json'), JSON.stringify({ refresh_token: 'integration-session' }));
-    const script = path.join(home, 'gemini.mjs');
-    await writeFile(script, 'process.stdin.resume(); process.stderr.write("GOOGLE_CLOUD_PROJECT is required for this account"); process.exitCode=41;');
-    keys.forEach(key => { delete process.env[key]; });
-    process.env.GEMINI_CLI_HOME = home;
-    process.env.GEMINI_BIN = script;
-    const token = 't'.repeat(32);
-    server = createBridge({ token });
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const base = `http://127.0.0.1:${server.address().port}`;
-    const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
-    const status = async () => (await fetch(base + '/auth/gemini-mcp/status', { headers })).json();
-    assert.equal((await status()).authenticated, true);
-    const response = await fetch(base + '/generate/gemini-mcp', { method: 'POST', headers,
-      body: JSON.stringify({ prompt: 'test', systemPrompt: 'test', model: '', images: [] }) });
-    const failure = await response.json();
-    assert.equal(failure.code, 'GEMINI_AUTH_FAILED');
-    assert.match(failure.error, /GOOGLE_CLOUD_PROJECT/);
-    assert.deepEqual(await status(), { authenticated: false, basis: 'cli' });
-  } finally {
-    if (server) await new Promise(resolve => server.close(resolve));
-    for (const [key, value] of Object.entries(original)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }
-    await rm(home, { recursive: true, force: true });
-  }
+    for (const authenticated of [false, true]) {
+      await writeFile(script, `let buffer='';process.stdin.on('data',chunk=>{buffer+=chunk;let end;while((end=buffer.indexOf('\\n'))!==-1){const q=JSON.parse(buffer.slice(0,end));buffer=buffer.slice(end+1);console.log(JSON.stringify({jsonrpc:'2.0',id:q.id,...(q.id===1?{result:{protocolVersion:1}}:${authenticated}?{result:{sessionId:'private-session',account:'private-user',token:'private-token'}}:{error:{code:-32000,message:'Authentication required'}})}));}});`);
+      const status = await probeAntigravityAuth({command:[process.execPath,[script]],home});
+      assert.deepEqual(status,{authenticated,basis:'cli'});
+      assert.doesNotMatch(JSON.stringify(status),/private-/);
+    }
+  } finally {await rm(home,{recursive:true,force:true,maxRetries:10,retryDelay:100});}
 });
 
 test('Copilot reads only auth.getStatus from framed SDK responses and times out safely', async () => {

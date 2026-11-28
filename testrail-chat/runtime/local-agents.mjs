@@ -2,17 +2,18 @@ import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { requireGeminiAuth, recordGeminiAuthFailure, GEMINI_LOGIN_MESSAGE } from './gemini-auth.mjs';
+import { antigravityCommand } from './antigravity.mjs';
 
 export function localAgentLabel(agent) {
-  return agent === 'gemini-mcp' ? 'Gemini MCP' : agent === 'copilot-mcp' ? 'Copilot MCP' : 'Codex';
+  return agent === 'gemini-mcp' ? 'Antigravity MCP' : agent === 'copilot-mcp' ? 'Copilot MCP' : 'Codex';
 }
 
 export function agentCommand(agent) {
   if (!['gemini-mcp', 'copilot-mcp', 'qwen-mcp'].includes(agent)) throw Error('Неизвестный CLI');
-  const gemini = agent === 'gemini-mcp';
+  if (agent === 'gemini-mcp') return antigravityCommand();
   const qwen = agent === 'qwen-mcp';
-  const executable = qwen ? 'qwen' : gemini ? 'gemini' : 'copilot';
-  const configured = process.env[qwen ? 'QWEN_BIN' : gemini ? 'GEMINI_BIN' : 'COPILOT_BIN'];
+  const executable = qwen ? 'qwen' : 'copilot';
+  const configured = process.env[qwen ? 'QWEN_BIN' : 'COPILOT_BIN'];
   if (configured) return /\.[cm]?js$/i.test(configured)
     ? [process.execPath, [configured]] : [configured, []];
   if (process.platform === 'win32') {
@@ -21,7 +22,7 @@ export function agentCommand(agent) {
       const dir = directory.replace(/^"|"$/g, '');
       const exe = path.join(dir, executable + '.exe');
       if (existsSync(exe)) return [exe, []];
-      const module = qwen ? '@qwen-code/qwen-code/cli-entry.js' : gemini ? '@google/gemini-cli/bundle/gemini.js' : '@github/copilot/npm-loader.js';
+      const module = qwen ? '@qwen-code/qwen-code/cli-entry.js' : '@github/copilot/npm-loader.js';
       const script = path.join(dir, 'node_modules', module);
       if (existsSync(script)) return [process.execPath, [script]];
     }
@@ -85,9 +86,9 @@ export function runJsonCli({ command, args, cwd, prompt, signal, label, onEvent 
       if (pending) handleLine(pending);
       if (signal.aborted) reject(signal.reason);
       else if (code === 0 && !failure) resolve();
-      else if (label === 'Gemini MCP' && /Please set an Auth method/i.test(failure + diagnostics)) {
+      else if (['Gemini MCP', 'Antigravity MCP'].includes(label) && /Please set an Auth method|authentication required|not (?:logged|signed) in/i.test(failure + diagnostics)) {
         reject(Object.assign(Error(GEMINI_LOGIN_MESSAGE), { code: 'GEMINI_AUTH_REQUIRED' }));
-      } else if (label === 'Gemini MCP' && code === 41) {
+      } else if (['Gemini MCP', 'Antigravity MCP'].includes(label) && code === 41) {
         const detail = redactCliOutput((failure || diagnostics).trim());
         reject(Object.assign(Error(`Gemini CLI отклонил авторизацию.${detail ? `\n${detail}` : ' CLI не сообщил причину. Проверьте вход и настройки аккаунта.'}`), { code: 'GEMINI_AUTH_FAILED' }));
       } else reject(Error(redactCliOutput(failure || `${label} завершился с кодом ${code}. ${diagnostics.trim()}`)));
@@ -102,12 +103,14 @@ export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachm
   const editing = Boolean(report);
   const label = localAgentLabel(agent);
   const args = gemini
-    ? ['--output-format', 'stream-json', '--approval-mode', editing ? 'auto_edit' : 'plan']
+    ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--disable-slash-commands', '--mode', editing ? 'auto' : 'plan', '--sandbox', '--settings', JSON.stringify({
+      allowNonWorkspaceAccess: false, toolPermission: 'request-review',
+      permissions: { deny: editing ? ['command(git commit)', 'command(git push)', 'mcp(*)'] : ['command(*)', 'write_file(*)', 'mcp(*)', 'read_url(*)', 'execute_url(*)'] }
+    })]
     : ['--output-format', 'json', '--no-ask-user'];
   if (model) args.push('--model', model);
   if (gemini && !editing) {
     // This directory was created by the bridge and contains only the request attachments.
-    args.push('--skip-trust', '--allowed-mcp-server-names', '__testrail_no_mcp__');
     if (attachments.length) prompt = attachments.map(file => '@./' + path.basename(file)).join(' ') + '\n\n' + prompt;
   }
   if (!gemini) {
@@ -128,7 +131,30 @@ export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachm
     }
     streamed = '';
   };
-  await runJsonCli({ command: () => agentCommand(agent), args, cwd, prompt, signal, label, onEvent(event) {
+  await runJsonCli({ command: () => agentCommand(agent), args, cwd,
+    prompt: gemini ? JSON.stringify({ event: 'user', message: { content: prompt } }) + '\n' : prompt,
+    signal, label, onEvent(event) {
+    if (gemini && event.event) {
+      if (event.event === 'init') {
+        if (typeof event.init?.model === 'string') onModel(event.init.model);
+        report?.(`${label} подключён. Изучение проекта…`);
+      }
+      if (event.event === 'step_update') {
+        const step = event.step_update || {};
+        if (step.step_type === 'agent_response' && typeof step.text_delta === 'string') streamed += step.text_delta;
+        if (step.step_type === 'tool') {
+          flush();
+          report?.(`Инструмент: ${step.tool_name || step.tool_info?.name || ''}`);
+        }
+      }
+      if (event.event === 'result') {
+        streamed = '';
+        if (event.result?.status !== 'SUCCESS') return event.result?.error || `Ошибка ${label}`;
+        text = event.result.response || '';
+        if (text) report?.(text);
+      }
+      return;
+    }
     const data = event.data || {};
     const actualModel = event.model || data.model || data.selectedModel;
     if (typeof actualModel === 'string') onModel(actualModel);

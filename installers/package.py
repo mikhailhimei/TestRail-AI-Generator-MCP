@@ -9,15 +9,15 @@ destination = Path(sys.argv[1]).resolve()
 destination.mkdir(parents=True, exist_ok=True)
 
 guides = {
-    "gemini": """# TestRail для Gemini CLI
+    "gemini": """# TestRail для Antigravity CLI
 
 Windows, macOS и Linux. Запустите установщик своей ОС.
 Для установки CLI нужен Node.js 22.12+; при скачивании также нужны npm и curl.
-Авторизуйтесь в Gemini CLI и подключите MCP:
+Авторизуйтесь в Antigravity CLI и подключите MCP:
 
-    gemini mcp add --scope user testrail-extension node "/полный/путь/testrail-chat/server.mjs"
+    agy mcp add testrail-extension node "/полный/путь/testrail-chat/server.mjs"
 
-Откройте Gemini в доверенной папке, выберите Gemini MCP в расширении Chrome и подтвердите подключение.
+Откройте agy в доверенной папке, выберите Antigravity MCP в расширении Chrome и подтвердите подключение.
 """,
     "copilot": """# TestRail для GitHub Copilot
 

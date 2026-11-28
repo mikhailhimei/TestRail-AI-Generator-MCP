@@ -210,11 +210,11 @@ function validPayload(data) {
 
 export function agentLoginCommand(agent) {
   const [binary, prefix] = agent === 'codex' ? codexCommand() : agentCommand(agent);
-  return [binary, [...prefix, ...(['codex', 'copilot-mcp'].includes(agent) ? ['login'] : [])]];
+  return [binary, [...prefix, ...(agent === 'gemini-mcp' ? ['acp', '--login'] : ['codex', 'copilot-mcp'].includes(agent) ? ['login'] : [])]];
 }
 
 export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, confirmPair = async () => false, chatOptions, autotestOptions,
-  geminiAuth = geminiAuthStatus, geminiLogin = () => openGeminiLogin(agentCommand('gemini-mcp')),
+  geminiAuth = geminiAuthStatus, geminiLogin = () => openGeminiLogin(agentLoginCommand('gemini-mcp')),
   loginAgent = agent => agent === 'gemini-mcp' ? geminiLogin() : openCliLogin(agentLoginCommand(agent), agent), authStatus }) {
   if (!token || token.length < 32) throw new Error('Токен сервера должен содержать минимум 32 символа');
   let busy = false;

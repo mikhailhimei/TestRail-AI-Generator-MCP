@@ -1,61 +1,32 @@
-import { readFile, mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
+import { antigravityCommand, probeAntigravityAuth } from './antigravity.mjs';
 
-export const GEMINI_LOGIN_MESSAGE = 'Войдите в Google, чтобы использовать Gemini. Откройте Настройки → Gemini MCP → «Подключить»: после подтверждения вход откроется автоматически.';
+export const GEMINI_LOGIN_MESSAGE = 'Войдите в Google, чтобы использовать Antigravity. Откройте Настройки → Antigravity MCP → «Подключить»: после подтверждения вход откроется автоматически.';
 
-let rejectedSession = null;
-const directoryFor = (env, home) => path.join(env.GEMINI_CLI_HOME || home, '.gemini');
-const identityFor = (settings, credentials) => createHash('sha256').update(JSON.stringify({ settings, credentials })).digest('hex');
-async function readAuthJson(filename) {
-  try { return JSON.parse(await readFile(filename, 'utf8')); }
-  catch (error) { if (error.code === 'ENOENT') return null; throw error; }
-}
-
-// The UI and generation use the same local session snapshot. CLI rejection takes precedence.
-export async function geminiAuthState({ env = process.env, home = homedir(), now = Date.now() } = {}) {
-  if (env.GEMINI_API_KEY?.trim() || env.GOOGLE_API_KEY?.trim() ||
-      env.GOOGLE_GENAI_USE_VERTEXAI === 'true') {
-    return { configured: true, authenticated: null, basis: 'configured' };
-  }
-  try {
-    const directory = directoryFor(env, home);
-    const settings = await readAuthJson(path.join(directory, 'settings.json'));
-    const method = settings?.security?.auth?.selectedType || settings?.selectedAuthType;
-    const configured = Boolean(method || env.GOOGLE_GENAI_USE_GCA === 'true');
-    if (!configured) return { configured: false, authenticated: false, basis: 'saved-session' };
-    if (method && method !== 'oauth-personal') return { configured: true, authenticated: null, basis: 'configured' };
-    if (env.GEMINI_FORCE_ENCRYPTED_FILE_STORAGE === 'true') return { configured: true, authenticated: null, basis: 'secure-storage' };
-    const credentials = await readAuthJson(path.join(directory, 'oauth_creds.json'));
-    if (credentials && identityFor(settings, credentials) === rejectedSession) return { configured: true, authenticated: false, basis: 'cli' };
-    const hasRefresh = typeof credentials?.refresh_token === 'string' && Boolean(credentials.refresh_token.trim());
-    const hasAccess = typeof credentials?.access_token === 'string' && Boolean(credentials.access_token.trim()) && Number(credentials.expiry_date) > now;
-    return { configured: true, authenticated: Boolean(hasRefresh || hasAccess), basis: 'saved-session' };
-  } catch (error) {
-    throw Error('Не удалось прочитать настройки Gemini CLI. Проверьте файл .gemini/settings.json.');
-  }
+// Antigravity owns credentials in the OS keyring; never inspect legacy Gemini tokens.
+export async function geminiAuthState(options = {}) {
+  const state = await (options.probe || probeAntigravityAuth)({ ...options,
+    command: options.command || antigravityCommand(options) });
+  return { configured: state.authenticated !== false, ...state };
 }
 
 export async function geminiAuthStatus(options) {
   return { configured: (await geminiAuthState(options)).configured };
 }
 
-export async function recordGeminiAuthFailure({ env = process.env, home = homedir() } = {}) {
-  try {
-    const directory = directoryFor(env, home);
-    const settings = await readAuthJson(path.join(directory, 'settings.json'));
-    const credentials = await readAuthJson(path.join(directory, 'oauth_creds.json'));
-    if (credentials) rejectedSession = identityFor(settings, credentials);
-  } catch { /* Never replace the CLI's original error with a snapshot read failure. */ }
+export async function recordGeminiAuthFailure() {
+  // The bridge clears its cached probe on CLI rejection. No credentials are changed.
 }
 
 export async function requireGeminiAuth(options) {
-  const state = await geminiAuthState(options);
-  if (!state.configured || state.authenticated === false) throw Object.assign(Error(GEMINI_LOGIN_MESSAGE), { code: 'GEMINI_AUTH_REQUIRED' });
+  if ((await geminiAuthState(options)).authenticated === false) {
+    throw Object.assign(Error(GEMINI_LOGIN_MESSAGE), { code: 'GEMINI_AUTH_REQUIRED' });
+  }
 }
 
 const psQuote = value => "'" + value.replace(/'/g, "''") + "'";

@@ -5,7 +5,7 @@ import { localAuthStatus } from './local-auth-status.mjs';
 
 // Keep the CLI attached to the real terminal so browser login and interactive input work.
 export async function runLoginSession(command, { agent, checkAuth = () => localAuthStatus(agent), intervalMs = 1000 } = {}) {
-  const watchSession = ['gemini-mcp', 'qwen-mcp'].includes(agent);
+  const watchSession = agent === 'qwen-mcp';
   const before = watchSession ? await checkAuth().catch(() => ({ authenticated: null })) : null;
   const [binary, args] = command;
   return new Promise(resolve => {

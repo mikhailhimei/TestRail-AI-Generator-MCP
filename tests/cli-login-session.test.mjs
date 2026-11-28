@@ -10,7 +10,7 @@ test('completed CLI login closes successfully and failed login preserves its err
 });
 
 test('interactive Gemini and Qwen close only after a confirmed new login', async () => {
-  for (const agent of ['gemini-mcp', 'qwen-mcp']) {
+  for (const agent of ['qwen-mcp']) {
     let checks = 0;
     const code = await runLoginSession([process.execPath, ['-e', 'setInterval(() => {}, 1000)']], {
       agent, intervalMs: 40,
@@ -25,7 +25,7 @@ test('unknown status, probe failure and a pre-existing login never terminate the
   for (const checkAuth of [async () => ({ authenticated: null }), async () => { throw Error('probe failed'); },
     async () => ({ authenticated: true })]) {
     assert.equal(await runLoginSession([process.execPath, ['-e', 'setTimeout(() => process.exit(23), 180)']], {
-      agent: 'gemini-mcp', intervalMs: 20, checkAuth
+      agent: 'qwen-mcp', intervalMs: 20, checkAuth
     }), 23);
   }
 });

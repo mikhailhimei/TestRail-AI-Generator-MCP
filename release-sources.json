@@ -1,11 +1,11 @@
 {
-  "release": "v1.5.19",
+  "release": "v1.5.20",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
-    "compatibility": "Current extension connects, saves pairing, checks authentication and launches login automatically only when authenticated is false. Distributed separately."
+    "compatibility": "Requires new extension showing Antigravity MCP; persisted gemini-mcp ID and model key retained. Extension distributed separately."
   },
-  "verification": "46 MCP tests, including login completion, failure exit codes, newly confirmed Gemini/Qwen sessions, unknown state and probe failure. No real account login or manual macOS/Linux installation performed.",
+  "verification": "49 MCP tests plus 18 extension/runtime tests (67 total); Windows official agy 1.5.19 installed, native ACP auth confirmed, MCP registered, local server upgraded to 1.5.20. Real generation through MCP reached Antigravity but Google rejected eligibility because of region availability; successful model response not verified. No manual macOS/Linux installation.",
   "runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
@@ -21,11 +21,12 @@
     "base_commit": "f033db1e04e79e585af29735903ff263eaa53a6f",
     "source_state": "workspace export; exact runtime changes committed in this MCP release",
     "sha256": {
-      "codex-bridge.mjs": "3d8213bbf33874991e260bf1a5dfa7e85144eee0bbb819f52d7863e504616125",
+      "codex-bridge.mjs": "74b61ef18a164202c8ac4a34ee9fda02d3e3d23f77f896d2687236ea61bb2406",
       "codex-runtime.mjs": "fa6f25325ba835a12c3eb8004a2f7d8cf5fb7efeca290d421ccf551072bd63ac",
-      "local-agents.mjs": "dcd9cb22ef682a791dd4013e3829e370d32a1dd740a71a598ddb4567359178e8",
-      "gemini-auth.mjs": "d16829e61855a6068f4074e7e066f4b4fcd051f9d6b1ef3eba4fd33a422884f4",
-      "cli-login-session.mjs": "e18ee7f68b4abe767a9571f134028716f707bed12e440bb88c8d25957996f80e"
+      "local-agents.mjs": "e0fb6278a4dcc23abaad2d4809cdcd56aef1d40db97874c2fc5bff072ba6a364",
+      "gemini-auth.mjs": "76bb604359d969496371361160f63f0cd811f8f90113d00e5ae6f15c3325b6fb",
+      "cli-login-session.mjs": "2c526e259c72f420972cec0884a12f1cb8c31b0e7e4e7c540ac42b3ec0064c21",
+      "antigravity.mjs": "2ceb542cf2b2e704c253c802bc3ded4e7614f13f81eb1e723e3ca4f6451839e4"
     },
     "preserved": "v1.5.13 autotest recovery, follow-up history, cancellation and one-hour deadline; installer artifact policy unchanged.",
     "hash_format": "SHA-256 of committed LF source bytes, verified against published installer runtime."
@@ -34,9 +35,10 @@
     "base_release": "v1.5.14",
     "sha256": {
       "install.mjs": "b5ff0160aca48af3c80dd1055befab70ebeba0c38f7ed214ec4aac29f3af0309",
-      "runtime/bridge-update.mjs": "7c95b99aefe68359bd0bfa7c82f5b17c9701f1c4ed1a22040f3d2c19722d5a35",
+      "runtime/bridge-update.mjs": "64a8b2e902059e49234c1f199d090974fd63c5eeaa9ec6f3589359843b400c4f",
       "runtime/codex-service.mjs": "cc261e1aefe2d74576ca9ca989ab905ceeb59cb054a9ec74ee15f4f80290386b",
-      "runtime/codex-bridge.mjs": "3d8213bbf33874991e260bf1a5dfa7e85144eee0bbb819f52d7863e504616125"
+      "runtime/codex-bridge.mjs": "74b61ef18a164202c8ac4a34ee9fda02d3e3d23f77f896d2687236ea61bb2406",
+      "install-cli.mjs": "dfd18cb3f615d7c976f1d58cf36dfbb42a99dc7ea99c815c7eee73f8d1e21f93"
     },
     "hash_format": "Committed LF source bytes",
     "preserved": "All prior auth flows, tokens, plugin caches, one-hour autotest deadline and restart recovery."
@@ -45,11 +47,10 @@
     "base_release": "v1.5.15",
     "sha256": {
       "local-auth-status.mjs": "3346c2bffc7a0f956934fe65912c2b2185405ae82ce873eb575f487563448e45",
-      "codex-bridge.mjs": "3d8213bbf33874991e260bf1a5dfa7e85144eee0bbb819f52d7863e504616125",
-      "bridge-update.mjs": "7c95b99aefe68359bd0bfa7c82f5b17c9701f1c4ed1a22040f3d2c19722d5a35"
+      "codex-bridge.mjs": "74b61ef18a164202c8ac4a34ee9fda02d3e3d23f77f896d2687236ea61bb2406",
+      "bridge-update.mjs": "64a8b2e902059e49234c1f199d090974fd63c5eeaa9ec6f3589359843b400c4f"
     },
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
-  },
-  "published_installer_sha256": "cf810455db3d03d6b72f2cb7b4e9d5443cc90e7d6b3ba6ed394c8a38773ad821"
+  }
 }

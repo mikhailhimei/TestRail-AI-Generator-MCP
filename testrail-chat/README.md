@@ -2,7 +2,7 @@
 
 Установщик запускает локальный сервер в отдельном фоновом процессе и настраивает запуск при входе в систему. MCP-клиенты используют этот сервер и при необходимости запускают его заново.
 
-Для **Gemini CLI** добавьте сервер в `~/.gemini/settings.json`, для **Copilot в VS Code** — в `~/.copilot/mcp-config.json` или `.mcp.json` проекта. В объект `mcpServers` добавьте запись `"testrail-extension": { "command": "node", "args": ["/полный/путь/testrail-chat/server.mjs"] }` (для Copilot также укажите `"type": "stdio"`). Откройте сессию `gemini` в терминале или чат Copilot. Выберите соответствующий MCP-провайдер в Chrome и подтвердите подключение. Для запуска из Chrome установите и авторизуйте соответствующий CLI.
+Для **Antigravity CLI** добавьте сервер в `~/.gemini/config/mcp_config.json`, для **Copilot в VS Code** — в `~/.copilot/mcp-config.json` или `.mcp.json` проекта. В объект `mcpServers` добавьте запись `"testrail-extension": { "command": "node", "args": ["/полный/путь/testrail-chat/server.mjs"] }` (для Copilot также укажите `"type": "stdio"`). Откройте сессию `agy` в терминале или чат Copilot. Выберите соответствующий MCP-провайдер в Chrome и подтвердите подключение. Для запуска из Chrome установите и авторизуйте соответствующий CLI.
 
 ## Подключение Codex
 

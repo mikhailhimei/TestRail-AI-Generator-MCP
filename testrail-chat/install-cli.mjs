@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createReadStream, existsSync } from 'node:fs';
-import { mkdir, readFile, rename, rm } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,7 @@ import { agentCommand } from './runtime/local-agents.mjs';
 
 const providers = {
   codex: { label: 'Codex CLI', packageName: '@openai/codex', command: codexCommand },
-  gemini: { label: 'Gemini CLI', packageName: '@google/gemini-cli', command: () => agentCommand('gemini-mcp') },
+  gemini: { label: 'Antigravity CLI', command: () => agentCommand('gemini-mcp') },
   qwen: {
     label: 'Qwen Code',
     packageName: '@qwen-code/qwen-code',
@@ -113,6 +113,23 @@ export async function ensureCli(provider) {
   if (!command) throw Error('Укажите codex, gemini, copilot или qwen.');
   if (versionWorks(command)) {
     console.log(`${label} уже установлен.`);
+    return;
+  }
+  if (provider === 'gemini') {
+    const directory = await mkdtemp(path.join(tmpdir(), 'testrail-agy-install-'));
+    try {
+      const windows = process.platform === 'win32';
+      const url = `https://antigravity.google/cli/install.${windows ? 'ps1' : 'sh'}`;
+      const response = await fetch(url, { signal: AbortSignal.timeout(60000) });
+      if (!response.ok || new URL(response.url).protocol !== 'https:') throw Error('Не удалось скачать официальный установщик Antigravity.');
+      const script = path.join(directory, windows ? 'install.ps1' : 'install.sh');
+      await writeFile(script, await response.text(), { mode: 0o700 });
+      console.log('Установка Antigravity CLI официальным установщиком Google…');
+      execFileSync(windows ? 'powershell.exe' : 'bash', windows
+        ? ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '--skip-aliases', '--skip-path']
+        : [script, '--skip-aliases', '--skip-path'], { stdio: 'inherit', windowsHide: true, timeout: 600000 });
+      if (!versionWorks(command)) throw Error('Antigravity CLI не запускается после установки.');
+    } finally { await rm(directory, { recursive: true, force: true }); }
     return;
   }
   const [binary, prefix] = npmCommand();

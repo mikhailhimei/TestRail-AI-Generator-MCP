@@ -15,7 +15,7 @@ const input = createInterface({
 });
 
 console.log('TestRail AI Generator');
-console.log('1. Codex\n2. Gemini CLI\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n0. Выход');
+console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n0. Выход');
 input.setPrompt('Выберите клиента [0–4]: ');
 input.prompt();
 
@@ -49,7 +49,7 @@ async function configureMcp(provider) {
 
   const server = path.join(destination, 'server.mjs');
   const [command, prefix] = provider === 'qwen' ? qwenCommand() : agentCommand(`${provider}-mcp`);
-  const args = provider !== 'copilot'
+  const args = provider === 'gemini' ? ['mcp', 'add', 'testrail-extension', process.execPath, server] : provider !== 'copilot'
     ? ['mcp', 'add', '--scope', 'user', 'testrail-extension', process.execPath, server]
     : ['mcp', 'add', 'testrail-extension', '--', process.execPath, server];
   run(command, [...prefix, ...args]);
@@ -59,7 +59,7 @@ async function configureMcp(provider) {
     console.log('В расширении Chrome выберите «Codex (локальный сервер)», нажмите «Подключить Codex» и подтвердите доступ.');
     return;
   }
-  console.log(`В расширении Chrome выберите ${provider === 'gemini' ? 'Gemini MCP' : 'Copilot MCP'}, нажмите «Подключить» и подтвердите доступ.`);
+  console.log(`В расширении Chrome выберите ${provider === 'gemini' ? 'Antigravity MCP' : 'Copilot MCP'}, нажмите «Подключить» и подтвердите доступ.`);
 }
 
 try {
