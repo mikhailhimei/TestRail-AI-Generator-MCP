@@ -11,6 +11,7 @@ import { createAutotestJobs } from './codex-autotests.mjs';
 
 import { runLocalAgent, agentCommand } from './local-agents.mjs';
 import { geminiAuthStatus, openGeminiLogin, openCliLogin } from './gemini-auth.mjs';
+import { BRIDGE_RUNTIME_VERSION } from './bridge-update.mjs';
 
 const MAX_BODY = 12 * 1024 * 1024;
 const TIMEOUT = 300_000;
@@ -277,7 +278,7 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
       catch (error) { return reply(400, { error: error.message }); }
     }
     const health = /^\/health(?:\/(gemini-mcp|copilot-mcp))?$/.exec(req.url);
-    if (req.method === 'GET' && health) return reply(200, { status: 'ok', busy: busy || autotests.busy,
+    if (req.method === 'GET' && health) return reply(200, { status: 'ok', runtimeVersion: BRIDGE_RUNTIME_VERSION, busy: busy || autotests.busy,
       model: activeAgent === (health[1] || 'codex') ? activeModel : null, autotestCaseActions: true });
     if (req.url?.startsWith('/autotests/')) {
       if (req.method !== 'POST') return reply(405, { error: 'Ожидается POST' });

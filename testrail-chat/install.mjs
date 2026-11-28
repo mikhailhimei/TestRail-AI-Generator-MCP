@@ -15,6 +15,8 @@ if (!process.env.CODEX_INSTALL_CLI) await ensureCli('codex');
 const root = runtime.bridgeStateRoot();
 const legacyState = process.argv.includes('--legacy-state') ? process.argv[process.argv.indexOf('--legacy-state') + 1] : path.dirname(source);
 await runtime.ensureBridgeToken(root, [legacyState]);
+const { stopBridgeForUpdate } = await import(pathToFileURL(path.join(source, 'runtime', 'bridge-update.mjs')).href);
+await stopBridgeForUpdate({ stateRoot: root });
 const marketplace = path.join(root, 'plugin-marketplace');
 const destination = path.join(marketplace, 'plugins', manifest.name);
 await mkdir(destination, { recursive: true });

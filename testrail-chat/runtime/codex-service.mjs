@@ -2,9 +2,10 @@ import { spawn } from 'node:child_process';
 import { cp, mkdir, open, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { createBridge } from './codex-bridge.mjs';
 import { bridgeStateRoot, ensureBridgeToken, confirmDesktopPair } from './codex-runtime.mjs';
+import { stopBridgeForUpdate, restartBridgeAfterUpdate } from './bridge-update.mjs';
 
 export async function startBridgeService(entry, { stateRoot = bridgeStateRoot(), port = Number(process.env.CODEX_BRIDGE_PORT || 3210), configuredToken } = {}) {
   const directory = path.join(stateRoot, '.codex-bridge');
@@ -69,13 +70,12 @@ export async function serveBridge() {
 export async function installBackgroundService(pluginDirectory) {
   const entry = path.join(pluginDirectory, 'runtime', 'codex-service.mjs');
   const startup = await installBridgeStartup(entry);
-  const { createBridgeClient } = await import(pathToFileURL(path.join(pluginDirectory, 'bridge-client.mjs')).href);
-  const client = createBridgeClient({ pluginDirectory });
-  try { await client.ensureServer(); } finally { await client.close(); }
+  await restartBridgeAfterUpdate(entry, { start: startBridgeService });
   console.log(`Фоновый сервер запущен. Автозапуск при входе: ${startup}`);
 }
 
 export async function installStandaloneService(sourceDirectory) {
+  await stopBridgeForUpdate();
   const destination = path.join(bridgeStateRoot(), 'mcp-server');
   await mkdir(destination, { recursive: true });
   if (path.resolve(sourceDirectory) !== path.resolve(destination)) {
