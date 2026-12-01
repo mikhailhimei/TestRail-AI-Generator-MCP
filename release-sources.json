@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.26",
+  "release": "v1.5.27",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
@@ -54,7 +54,7 @@
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
   },
-  "published_installer_sha256": "87d0c9945bf9b62641ef83a76cddcb047abbd55a3a3fd0ce0256b3169276bc56",
+  "published_installer_sha256": "5abc0e3aa7f9df50c191805057b31dd523de17a847e5c2893541f6a51df98c0f",
   "codex_browser_login_update": {
     "base_release": "v1.5.23",
     "integration": "Runs codex login directly in a hidden background process; Codex opens browser OAuth. Reuses active login, limits it to five minutes, preserves other CLI auth and MCP-specific runtime behavior.",
@@ -84,6 +84,16 @@
       "install.mjs": "573d81819f6dc2bae07ac6d88e5b8826ca48271f18d7171d8097690b6ae204cc",
       "plugin.json": "dcbd412909beab15b21195fb58ee19547a4a2a182b847869e7a23bee9e97f578",
       "runtime/bridge-update.mjs": "6ace46ac622d6a889561fe319fbeab7184a2ba0b832cde98316d1be03379d9a6"
+    }
+  },
+  "browser_form_origin_fix": {
+    "base_release": "v1.5.26",
+    "integration": "Sets Referrer-Policy to same-origin so real browser HTML form POSTs retain their Origin; rejects null and foreign origins as before.",
+    "verification": "60 MCP tests passed including actual Chromium HTML form approval. Regression reproduced with Origin null before the fix; passed in Google Chrome and Microsoft Edge after the fix. Actual Windows installation into plugin cache 1.5.27 succeeded.",
+    "sha256": {
+      "runtime/browser-pairing.mjs": "425517e1ab871286c802c68d9544281fdfa4d8e2019a6f5e5783a48566b22a07",
+      "plugin.json": "8cf12970e2f0f818f099298319f924fabd60b879123e012aaa4f82c68baa58d3",
+      "runtime/bridge-update.mjs": "e3b76bf56b1bf7a912092843a8f5df2a24acbe78f96020f6734c6628845c45a7"
     }
   }
 }

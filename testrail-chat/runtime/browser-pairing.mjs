@@ -16,7 +16,7 @@ export function createBrowserPairing({ openBrowser = openPairingBrowser, timeout
   const requests = new Map();
   const html = (res, status, body) => {
     res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
-      'Referrer-Policy': 'no-referrer', 'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" });
     res.end(`<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>TestRail AI Generator</title><style>body{font:16px system-ui;max-width:650px;margin:70px auto;padding:24px;line-height:1.6}button{font:inherit;padding:10px 20px;margin:12px 12px 0 0;cursor:pointer}code{overflow-wrap:anywhere}.help-tooltip{position:relative;display:inline-block;font-size:16px}.tooltip-icon{border:1px solid;border-radius:50%;padding:0;width:24px;height:24px;margin:0;cursor:help}.help-tooltip-popup{display:none;position:absolute;top:30px;right:0;width:260px;padding:12px;background:#fff;border:1px solid #aaa;border-radius:8px;box-shadow:0 4px 16px #0002;font-weight:normal}.help-tooltip:hover .help-tooltip-popup,.help-tooltip:focus-within .help-tooltip-popup{display:block}</style><h1>TestRail AI Generator</h1>${body}</html>`);
   };

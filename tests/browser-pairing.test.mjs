@@ -23,11 +23,13 @@ test('browser pairing requires explicit same-origin approval and never exposes t
     assert.ok(html.includes(extension));
     assert.ok(!html.includes(token));
     assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);
+    assert.equal(page.headers.get('referrer-policy'), 'same-origin', 'same-origin form submissions must retain their Origin header');
     const action = /action="([^"]+\/allow)"/.exec(html)[1];
     assert.equal((await fetch(url, { headers: { Origin: extension } })).status, 403);
     assert.equal((await fetch(base + action)).status, 403, 'navigation cannot approve a request');
     assert.equal((await fetch(base + action, { method: 'POST' })).status, 403, 'missing origin cannot approve');
     assert.equal((await fetch(base + action, { method: 'POST', headers: { Origin: extension } })).status, 403);
+    assert.equal((await fetch(base + action, { method: 'POST', headers: { Origin: 'null' } })).status, 403);
     assert.equal((await fetch(`${base}/pair`, { method: 'POST', headers: { Origin: extension } })).status, 409);
     assert.equal(paired, false);
     assert.equal((await fetch(base + action, { method: 'POST', headers: { Origin: base } })).status, 200);
