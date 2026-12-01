@@ -4,7 +4,7 @@ import { homedir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBridge } from './codex-bridge.mjs';
-import { bridgeStateRoot, ensureBridgeToken, confirmDesktopPair } from './codex-runtime.mjs';
+import { bridgeStateRoot, ensureBridgeToken } from './codex-runtime.mjs';
 import { stopBridgeForUpdate, restartBridgeAfterUpdate } from './bridge-update.mjs';
 
 export async function startBridgeService(entry, { stateRoot = bridgeStateRoot(), port = Number(process.env.CODEX_BRIDGE_PORT || 3210), configuredToken } = {}) {
@@ -51,7 +51,7 @@ export async function serveBridge() {
   const port = Number(process.env.CODEX_BRIDGE_PORT || 3210);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Неверный CODEX_BRIDGE_PORT');
   const token = await ensureBridgeToken(bridgeStateRoot());
-  const server = createBridge({ token, confirmPair: confirmDesktopPair,
+  const server = createBridge({ token,
     autotestOptions: { storagePath: path.join(bridgeStateRoot(), '.codex-bridge', 'autotest-jobs.json') } });
   server.on('error', error => {
     // Another MCP adapter or login launcher may have won the startup race.

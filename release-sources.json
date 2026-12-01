@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.24",
+  "release": "v1.5.25",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
@@ -54,7 +54,7 @@
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
   },
-  "published_installer_sha256": "f22f1bf50f14fb0ec7645f8d79c6082f8c9201bf067b8beafbf36972d99c6380",
+  "published_installer_sha256": "d01ea7f805ded3cd1f2497cd82a6278e9cb0a91acbe63848d6f8a11840f38325",
   "codex_browser_login_update": {
     "base_release": "v1.5.23",
     "integration": "Runs codex login directly in a hidden background process; Codex opens browser OAuth. Reuses active login, limits it to five minutes, preserves other CLI auth and MCP-specific runtime behavior.",
@@ -63,6 +63,17 @@
       "gemini-auth.mjs": "970a4342e920bceac9243ef5bcd4ad196b020fc658ee5a4d0c18f8e816300e35",
       "codex-bridge.mjs": "b00f54c5ea1dbe68231aec508823ee42930f7d6842b96c8e198cbf7101a20938",
       "bridge-update.mjs": "977a8884937cb9282618b2e7874b41fab361feb94861c505e1f3911d1c61c5a8"
+    }
+  },
+  "browser_pairing_update": {
+    "base_release": "v1.5.24",
+    "integration": "Replaces native desktop confirmation with a one-time browser approval page; server token never appears in HTML. Keeps existing login and runtime behavior.",
+    "verification": "57 MCP tests passed on Windows; 17 extension/runtime checks and production build passed. Browser approval HTTP flow covered for consent, denial, expiry, Origin checks, reuse and browser launch failure.",
+    "sha256": {
+      "browser-pairing.mjs": "dbb5acefb325f53d8c2efa337beac4910340c10c41032a5ab5685b61d5b1aa90",
+      "codex-bridge.mjs": "1a5e9c1c0f19b7d160f461f9018a6ce65029ad3016a3d13f7c710566f543d640",
+      "codex-service.mjs": "6b53cdc2c23f8d0c773f67cc342e6c57d6ec0c7706820c7ce6e8f30796b200a3",
+      "bridge-update.mjs": "282f082186993f6307827d3ce54600a3f8c78809f7b0ae5bfcc042b810abdffb"
     }
   }
 }

@@ -28,8 +28,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          version=v1.5.24
-          title='v1.5.24 — Вход Codex через браузер'
+          version=v1.5.25
+          title='v1.5.25 — Подтверждение подключения в браузере'
           notes="release-artifacts/$version/notes.md"
           if ! draft=$(gh release view "$version" --json isDraft --jq '.isDraft' 2>/dev/null); then
             gh release create "$version" --draft --target "${{ github.sha }}" --title "$title" --notes-file "$notes"

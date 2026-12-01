@@ -14,6 +14,7 @@ import { removeTemporaryWorkspace } from './temp-workspace.mjs';
 import { geminiAuthStatus, openGeminiLogin, openCliLogin, openCodexLogin } from './gemini-auth.mjs';
 import { BRIDGE_RUNTIME_VERSION } from './bridge-update.mjs';
 import { createAuthStatusReader } from './local-auth-status.mjs';
+import { createBrowserPairing } from './browser-pairing.mjs';
 
 const MAX_BODY = 12 * 1024 * 1024;
 const TIMEOUT = 300_000;
@@ -216,7 +217,7 @@ export function agentLoginCommand(agent) {
   return [binary, [...prefix, ...(agent === 'gemini-mcp' ? ['acp', '--login'] : ['codex', 'copilot-mcp'].includes(agent) ? ['login'] : [])]];
 }
 
-export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, confirmPair = async () => false, chatOptions, autotestOptions,
+export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, confirmPair, browserPairingOptions, chatOptions, autotestOptions,
   geminiAuth = geminiAuthStatus, geminiLogin = () => openGeminiLogin(agentLoginCommand('gemini-mcp')),
   loginAgent = agent => agent === 'gemini-mcp' ? geminiLogin()
     : agent === 'codex' ? openCodexLogin(agentLoginCommand(agent)) : openCliLogin(agentLoginCommand(agent), agent), authStatus }) {
@@ -229,7 +230,11 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
   const chat = createChatChannel(chatOptions);
   const autotests = createAutotestJobs({ command: codexCommand, ...autotestOptions });
   const readAuthStatus = authStatus || createAuthStatusReader({ command: agent => agent === 'codex' ? codexCommand() : agentCommand(agent) });
+  const browserPairing = createBrowserPairing(browserPairingOptions);
+  const requestConsent = origin => confirmPair ? confirmPair(origin)
+    : browserPairing.confirm(origin, `http://127.0.0.1:${server.address().port}`);
   const server = http.createServer(async (req, res) => {
+    if (browserPairing.handle(req, res)) return;
     const origin = req.headers.origin;
     const reply = (status, body) => {
       if (req.method === 'POST' && req.url === '/extension/poll' && /^chrome-extension:\/\/[a-p]{32}$/.test(origin || '')) {
@@ -248,10 +253,10 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
     if (req.method === 'POST' && req.url === '/pair') {
       if (!origin) return reply(403, { error: 'Подключение доступно только из расширения Chrome' });
-      if (pairing) return reply(409, { error: 'Подтвердите подключение в окне сервера' });
+      if (pairing) return reply(409, { error: 'Подтвердите подключение на странице в браузере' });
       pairing = true;
       try {
-        if (!await confirmPair(origin)) return reply(403, { error: 'Подключение не подтверждено в окне сервера' });
+        if (!await requestConsent(origin)) return reply(403, { error: 'Подключение не подтверждено в браузере' });
         return reply(200, { token });
       } catch {
         return reply(408, { error: 'Время подтверждения истекло. Повторите подключение.' });
@@ -271,12 +276,12 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
     if (login && req.method === 'POST') {
       if (!origin) return reply(403, { error: 'Вход доступен только из расширения Chrome' });
       if (busy || autotests.busy) return reply(409, { error: 'Дождитесь завершения генерации' });
-      if (pairing) return reply(409, { error: 'Подтвердите действие в окне сервера' });
+      if (pairing) return reply(409, { error: 'Подтвердите действие на странице в браузере' });
       if (Date.now() - lastLogin < 10_000) return reply(429, { error: 'Окно входа уже открывается. Подождите несколько секунд.' });
       // Before pairing, require local consent. Never return the bridge token here.
       pairing = true;
       try {
-        if (!authenticated && (auth.length || !await confirmPair(origin))) return reply(403, { error: 'Запуск входа не подтверждён в окне сервера' });
+        if (!authenticated && (auth.length || !await requestConsent(origin))) return reply(403, { error: 'Запуск входа не подтверждён в браузере' });
         await loginAgent(login[1]);
         lastLogin = Date.now();
         readAuthStatus.clear?.(login[1]);
@@ -401,7 +406,7 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
       if (ownsJob) busy = false;
     }
   });
-  server.once('close', () => { chat.close(); autotests.close(); });
+  server.once('close', () => { browserPairing.close(); chat.close(); autotests.close(); });
   return server;
 }
 

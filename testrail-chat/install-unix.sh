@@ -10,10 +10,10 @@ node -e 'const [major, minor] = process.versions.node.split(".").map(Number); pr
 
 printf '[2/3] Проверка подтверждения подключения…\n'
 case "$(uname -s)" in
-  Darwin) command -v osascript >/dev/null 2>&1 || fail 'Не найден osascript для показа окна подключения macOS.' ;;
+  Darwin) command -v open >/dev/null 2>&1 || fail 'Не найдена команда open для открытия браузера.' ;;
   Linux)
     [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] || fail 'Запустите установку в графическом сеансе Linux: для подключения расширения нужно окно подтверждения.'
-    command -v zenity >/dev/null 2>&1 || fail 'Установите пакет zenity через менеджер пакетов вашей системы и повторите запуск.'
+    command -v xdg-open >/dev/null 2>&1 || fail 'Установите xdg-utils для открытия браузера и повторите запуск.'
     ;;
   *) fail 'Этот установщик предназначен для macOS и Linux.' ;;
 esac
