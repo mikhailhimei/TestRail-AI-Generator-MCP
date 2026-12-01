@@ -31,9 +31,13 @@ await writeFile(path.join(catalogDirectory, 'marketplace.json'), JSON.stringify(
 const [cli, prefix] = process.env.CODEX_INSTALL_CLI
   ? codexCommand({ env: { ...process.env, CODEX_BIN: process.env.CODEX_INSTALL_CLI } })
   : codexCommand();
-execFileSync(cli, [...prefix, 'plugin', 'marketplace', 'add', marketplace], { stdio: 'inherit', windowsHide: true });
-execFileSync(cli, [...prefix, 'plugin', 'add', `${manifest.name}@testrail-local`], { stdio: 'inherit', windowsHide: true });
 const { installBackgroundService } = await import(pathToFileURL(path.join(destination, 'runtime', 'codex-service.mjs')).href);
 await installBackgroundService(destination);
+try {
+  execFileSync(cli, [...prefix, 'plugin', 'marketplace', 'add', marketplace], { stdio: 'inherit', windowsHide: true });
+  execFileSync(cli, [...prefix, 'plugin', 'add', `${manifest.name}@testrail-local`], { stdio: 'inherit', windowsHide: true });
+} catch (error) {
+  throw new Error('Локальный сервер TestRail запущен, но плагин чата Codex не установлен. Если Codex сообщает об отказе в доступе к кэшу, закройте старые MCP-подключения TestRail и повторите установку. Пользовательские ключи и черновики сохранены.', { cause: error });
+}
 console.log('TestRail AI Generator установлен. Переподключите MCP / откройте новую беседу и выберите плагин.');
 console.log('Для генерации из расширения открывать проект, консоль или чат не требуется.');

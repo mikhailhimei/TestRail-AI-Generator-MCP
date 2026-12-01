@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.25",
+  "release": "v1.5.26",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
@@ -54,7 +54,7 @@
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
   },
-  "published_installer_sha256": "d01ea7f805ded3cd1f2497cd82a6278e9cb0a91acbe63848d6f8a11840f38325",
+  "published_installer_sha256": "87d0c9945bf9b62641ef83a76cddcb047abbd55a3a3fd0ce0256b3169276bc56",
   "codex_browser_login_update": {
     "base_release": "v1.5.23",
     "integration": "Runs codex login directly in a hidden background process; Codex opens browser OAuth. Reuses active login, limits it to five minutes, preserves other CLI auth and MCP-specific runtime behavior.",
@@ -74,6 +74,16 @@
       "codex-bridge.mjs": "1a5e9c1c0f19b7d160f461f9018a6ce65029ad3016a3d13f7c710566f543d640",
       "codex-service.mjs": "6b53cdc2c23f8d0c773f67cc342e6c57d6ec0c7706820c7ce6e8f30796b200a3",
       "bridge-update.mjs": "282f082186993f6307827d3ce54600a3f8c78809f7b0ae5bfcc042b810abdffb"
+    }
+  },
+  "installer_cache_update": {
+    "base_release": "v1.5.25",
+    "integration": "Synchronizes plugin manifest and bridge versions, starts standalone service before Codex plugin registration, and reports cache failures without leaving the server stopped.",
+    "verification": "59 MCP tests passed; production extension build and 6 affected extension/runtime tests passed. Actual Windows installation into cache 1.5.26 succeeded; installed MCP initialize/tools/list/get_extension_state read 10 current cases.",
+    "sha256": {
+      "install.mjs": "573d81819f6dc2bae07ac6d88e5b8826ca48271f18d7171d8097690b6ae204cc",
+      "plugin.json": "dcbd412909beab15b21195fb58ee19547a4a2a182b847869e7a23bee9e97f578",
+      "runtime/bridge-update.mjs": "6ace46ac622d6a889561fe319fbeab7184a2ba0b832cde98316d1be03379d9a6"
     }
   }
 }
