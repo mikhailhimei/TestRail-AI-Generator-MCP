@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 import { ensureCli } from './install-cli.mjs';
 import { codexCommand } from './runtime/codex-bridge.mjs';
+import { canReuseInstalledPlugin } from './install-state.mjs';
 
 const source = path.dirname(fileURLToPath(import.meta.url));
 const runtime = await import(pathToFileURL(path.join(source, 'runtime', 'codex-runtime.mjs')).href);
@@ -35,7 +36,11 @@ const { installBackgroundService } = await import(pathToFileURL(path.join(destin
 await installBackgroundService(destination);
 try {
   execFileSync(cli, [...prefix, 'plugin', 'marketplace', 'add', marketplace], { stdio: 'inherit', windowsHide: true });
-  execFileSync(cli, [...prefix, 'plugin', 'add', `${manifest.name}@testrail-local`], { stdio: 'inherit', windowsHide: true });
+  if (await canReuseInstalledPlugin({ cli, prefix, manifest, pluginDirectory: destination })) {
+    console.log(`Плагин ${manifest.name} ${manifest.version} уже установлен и проверен. Повторная установка не требуется.`);
+  } else {
+    execFileSync(cli, [...prefix, 'plugin', 'add', `${manifest.name}@testrail-local`], { stdio: 'inherit', windowsHide: true });
+  }
 } catch (error) {
   throw new Error('Локальный сервер TestRail запущен, но плагин чата Codex не установлен. Если Codex сообщает об отказе в доступе к кэшу, закройте старые MCP-подключения TestRail и повторите установку. Пользовательские ключи и черновики сохранены.', { cause: error });
 }

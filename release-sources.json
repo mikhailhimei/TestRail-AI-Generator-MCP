@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.28",
+  "release": "v1.5.29",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
@@ -54,7 +54,7 @@
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
   },
-  "published_installer_sha256": "64e47198b29e3940b150295d0104b962db00737a4d0c8cd2477de33c43c88eb1",
+  "published_installer_sha256": "9d78e0355674b3e18fe10814f7edbe2ba79e85b4a4c705e5c76f0a505586bcd3",
   "codex_browser_login_update": {
     "base_release": "v1.5.23",
     "integration": "Runs codex login directly in a hidden background process; Codex opens browser OAuth. Reuses active login, limits it to five minutes, preserves other CLI auth and MCP-specific runtime behavior.",
@@ -105,6 +105,17 @@
       "runtime/codex-bridge.mjs": "7d77fc90410b226f04049a9548351f7b0089d7f02f057ba9ea4edce43ef722ee",
       "plugin.json": "f64cc24f0c45d07d659980ec9a0b00d6f58e255db3eb2d61548f473edfdbf014",
       "runtime/bridge-update.mjs": "361a2780fbe6a798e5943470deeeb6a37bfdd3f5ba464cf815bbd33b3bb92a5b"
+    }
+  },
+  "repeat_install_fix": {
+    "base_release": "v1.5.28",
+    "integration": "Uses Codex plugin list and byte comparisons of enabled matching cache/runtime to skip redundant plugin add. Missing, changed, disabled or mismatched installations still use the normal install path. Never edits or deletes the plugin cache manually.",
+    "verification": "63 MCP tests passed. Actual Windows install and immediate second install both succeeded; second run verified/reused installed plugin 1.5.29 without plugin add. User-reported Downloads installer directory updated to 1.5.29.",
+    "sha256": {
+      "install.mjs": "1a5100215265529d00ac53913e4b6f989b8d593ecbb525f9df44f18f5e05df9e",
+      "install-state.mjs": "54b86009e8de09379ed963f727da7f346ea8ca18ebe753b2086c04db1fd4e522",
+      "plugin.json": "b61ce4bd7315d25e818005c6fad77f5fd55a4453bc06aa4e49c0b55ca714c43d",
+      "runtime/bridge-update.mjs": "aad26806a825beabffa0703b86e295e26fac319657489ec1a66b53ae6363572b"
     }
   }
 }
