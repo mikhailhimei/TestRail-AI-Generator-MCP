@@ -224,6 +224,8 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
   if (!token || token.length < 32) throw new Error('Токен сервера должен содержать минимум 32 символа');
   let busy = false;
   let pairing = false;
+  let pairingOrigin = null;
+  let pairingAction = null;
   let lastLogin = 0;
   let activeModel = null;
   let activeAgent = 'codex';
@@ -253,14 +255,18 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
     if (req.method === 'POST' && req.url === '/pair') {
       if (!origin) return reply(403, { error: 'Подключение доступно только из расширения Chrome' });
-      if (pairing) return reply(409, { error: 'Подтвердите подключение на странице в браузере' });
+      if (pairing && (confirmPair || pairingOrigin !== origin || pairingAction !== 'pair')) {
+        return reply(409, { error: 'Подтвердите подключение на странице в браузере' });
+      }
       pairing = true;
+      pairingOrigin = origin;
+      pairingAction = 'pair';
       try {
         if (!await requestConsent(origin)) return reply(403, { error: 'Подключение не подтверждено в браузере' });
         return reply(200, { token });
       } catch {
         return reply(408, { error: 'Время подтверждения истекло. Повторите подключение.' });
-      } finally { pairing = false; }
+      } finally { pairing = false; pairingOrigin = null; pairingAction = null; }
     }
     const auth = Buffer.from(req.headers.authorization || '');
     const expected = Buffer.from(`Bearer ${token}`);
@@ -280,6 +286,8 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
       if (Date.now() - lastLogin < 10_000) return reply(429, { error: 'Окно входа уже открывается. Подождите несколько секунд.' });
       // Before pairing, require local consent. Never return the bridge token here.
       pairing = true;
+      pairingOrigin = origin;
+      pairingAction = 'login';
       try {
         if (!authenticated && (auth.length || !await requestConsent(origin))) return reply(403, { error: 'Запуск входа не подтверждён в браузере' });
         await loginAgent(login[1]);
@@ -289,7 +297,7 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
       } catch (error) {
         lastLogin = 0;
         return reply(400, { error: error.message });
-      } finally { pairing = false; }
+      } finally { pairing = false; pairingOrigin = null; pairingAction = null; }
     }
     if (!authenticated) return reply(401, { error: 'Неверный токен локального сервера' });
     if (req.url === '/auth/gemini-mcp' && req.method === 'GET') {

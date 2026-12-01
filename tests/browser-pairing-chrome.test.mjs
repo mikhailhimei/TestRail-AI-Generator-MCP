@@ -10,13 +10,13 @@ import { createBridge } from '../testrail-chat/runtime/codex-bridge.mjs';
 const chromePath = process.env.CHROME_PATH || (process.platform === 'win32'
   ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : '/usr/bin/google-chrome');
 
-test('Chrome can approve the actual HTML form with the expected Origin header', { timeout: 30000, skip: !existsSync(chromePath) }, async () => {
+test('Chrome can reopen a closed confirmation tab and approve the actual form', { timeout: 30000, skip: !existsSync(chromePath) }, async () => {
   const dir = await mkdtemp(path.join(tmpdir(), 'pairing-chrome-'));
-  let browser, socket, confirmUrl;
+  let browser, socket, confirmUrl, confirmRetry;
   let phase = 'startup';
   const opened = new Promise(resolve => { confirmUrl = resolve; });
   const token = 'test-token-'.repeat(4);
-  const server = createBridge({ token, browserPairingOptions: { openBrowser: async url => confirmUrl(url) } });
+  const server = createBridge({ token, browserPairingOptions: { openBrowser: async url => { confirmUrl(url); confirmRetry?.(url); } } });
   let formOrigin;
   server.prependListener('request', req => { if (req.method === 'POST' && req.url.startsWith('/pair/confirm/')) formOrigin = req.headers.origin; });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -46,17 +46,27 @@ test('Chrome can approve the actual HTML form with the expected Origin header', 
       pending.set(current, message => { clearTimeout(timer); message.error ? reject(Error(message.error.message)) : resolve(message.result); });
       socket.send(JSON.stringify({ id: current, method, params, sessionId }));
     });
-    const { targetId } = await call('Target.createTarget', { url: 'about:blank' });
-    const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
-    phase = 'Page.enable';
-    await call('Page.enable', {}, sessionId);
-    const loaded = new Promise(resolve => {
-      const listener = event => { const m = JSON.parse(event.data); if (m.sessionId === sessionId && m.method === 'Page.loadEventFired') { socket.removeEventListener('message', listener); resolve(); } };
-      socket.addEventListener('message', listener);
-    });
-    phase = 'Page.navigate';
-    await call('Page.navigate', { url }, sessionId);
-    await loaded;
+    const visit = async () => {
+      const { targetId } = await call('Target.createTarget', { url: 'about:blank' });
+      const { sessionId } = await call('Target.attachToTarget', { targetId, flatten: true });
+      await call('Page.enable', {}, sessionId);
+      const loaded = new Promise(resolve => {
+        const listener = event => { const m = JSON.parse(event.data); if (m.sessionId === sessionId && m.method === 'Page.loadEventFired') { socket.removeEventListener('message', listener); resolve(); } };
+        socket.addEventListener('message', listener);
+      });
+      await call('Page.navigate', { url }, sessionId);
+      await loaded;
+      return { targetId, sessionId };
+    };
+    phase = 'initial confirmation page';
+    const firstPage = await visit();
+    await call('Target.closeTarget', { targetId: firstPage.targetId });
+    phase = 'reopen closed confirmation page';
+    const reopened = new Promise(resolve => { confirmRetry = resolve; });
+    const retry = fetch(`${base}/pair`, { method: 'POST', headers: { Origin: `chrome-extension://${'a'.repeat(32)}` }, signal: AbortSignal.timeout(10000) });
+    retry.catch(() => {});
+    assert.equal(await reopened, url);
+    const { sessionId } = await visit();
     phase = 'form click';
     const click = await call('Runtime.evaluate', { expression: "document.querySelector('button[type=submit]').click()" }, sessionId);
     assert.equal(click.exceptionDetails, undefined, JSON.stringify(click.exceptionDetails));
@@ -65,6 +75,9 @@ test('Chrome can approve the actual HTML form with the expected Origin header', 
     assert.equal(response.status, 200, `browser form Origin was ${formOrigin}`);
     assert.equal(formOrigin, base);
     assert.deepEqual(await response.json(), { token });
+    const retryResponse = await retry;
+    assert.equal(retryResponse.status, 200);
+    assert.deepEqual(await retryResponse.json(), { token });
   } catch (error) { throw new Error(`${phase}: ${error.message}; form Origin=${formOrigin}`, { cause: error }); }
   finally {
     socket?.close();

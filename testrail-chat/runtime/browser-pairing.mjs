@@ -23,14 +23,24 @@ export function createBrowserPairing({ openBrowser = openPairingBrowser, timeout
   return {
     confirm(origin, baseUrl) {
       if (!/^chrome-extension:\/\/[a-p]{32}$/.test(origin)) return Promise.resolve(false);
+      const existing = [...requests.values()].find(item => item.origin === origin && item.baseUrl === baseUrl);
+      if (existing) { existing.reopen(); return existing.promise; }
       const id = randomBytes(32).toString('hex'), secret = randomBytes(32).toString('hex');
-      return new Promise(resolve => {
-        const finish = allowed => { clearTimeout(timer); requests.delete(id); resolve(allowed); };
-        const timer = setTimeout(() => finish(false), timeoutMs);
+      let resolveApproval, timer;
+      const promise = new Promise(resolve => { resolveApproval = resolve; });
+      const finish = allowed => {
+        if (!requests.has(id)) return;
+        clearTimeout(timer); requests.delete(id); resolveApproval(allowed);
+      };
+      const reopen = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => finish(false), timeoutMs);
         timer.unref();
-        requests.set(id, { origin, baseUrl, secret, finish });
         Promise.resolve().then(() => openBrowser(`${baseUrl}/pair/confirm/${id}`)).catch(() => finish(false));
-      });
+      };
+      requests.set(id, { origin, baseUrl, secret, finish, reopen, promise });
+      reopen();
+      return promise;
     },
     handle(req, res) {
       if (!req.url?.startsWith('/pair/confirm/')) return false;

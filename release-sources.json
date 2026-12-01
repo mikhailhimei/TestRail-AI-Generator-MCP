@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.27",
+  "release": "v1.5.28",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
@@ -54,7 +54,7 @@
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
   },
-  "published_installer_sha256": "5abc0e3aa7f9df50c191805057b31dd523de17a847e5c2893541f6a51df98c0f",
+  "published_installer_sha256": "64e47198b29e3940b150295d0104b962db00737a4d0c8cd2477de33c43c88eb1",
   "codex_browser_login_update": {
     "base_release": "v1.5.23",
     "integration": "Runs codex login directly in a hidden background process; Codex opens browser OAuth. Reuses active login, limits it to five minutes, preserves other CLI auth and MCP-specific runtime behavior.",
@@ -94,6 +94,17 @@
       "runtime/browser-pairing.mjs": "425517e1ab871286c802c68d9544281fdfa4d8e2019a6f5e5783a48566b22a07",
       "plugin.json": "8cf12970e2f0f818f099298319f924fabd60b879123e012aaa4f82c68baa58d3",
       "runtime/bridge-update.mjs": "e3b76bf56b1bf7a912092843a8f5df2a24acbe78f96020f6734c6628845c45a7"
+    }
+  },
+  "browser_pairing_retry_fix": {
+    "base_release": "v1.5.27",
+    "integration": "Same-extension pairing retries reopen the pending approval page and renew its timeout. All waiting requests share the same consent; other extensions remain isolated.",
+    "verification": "62 MCP tests passed, including actual Chrome tab closure/reopen/approval. Extension settings retry and stale-request cancellation tests passed; production extension build passed. Actual Windows installation into plugin cache 1.5.28 succeeded.",
+    "sha256": {
+      "runtime/browser-pairing.mjs": "1db31ac58f7b10d1d36ea4f56ed2c61b5177f5f45415363bdb6fa7dc09a1cafc",
+      "runtime/codex-bridge.mjs": "7d77fc90410b226f04049a9548351f7b0089d7f02f057ba9ea4edce43ef722ee",
+      "plugin.json": "f64cc24f0c45d07d659980ec9a0b00d6f58e255db3eb2d61548f473edfdbf014",
+      "runtime/bridge-update.mjs": "361a2780fbe6a798e5943470deeeb6a37bfdd3f5ba464cf815bbd33b3bb92a5b"
     }
   }
 }

@@ -30,7 +30,7 @@ test('browser pairing requires explicit same-origin approval and never exposes t
     assert.equal((await fetch(base + action, { method: 'POST' })).status, 403, 'missing origin cannot approve');
     assert.equal((await fetch(base + action, { method: 'POST', headers: { Origin: extension } })).status, 403);
     assert.equal((await fetch(base + action, { method: 'POST', headers: { Origin: 'null' } })).status, 403);
-    assert.equal((await fetch(`${base}/pair`, { method: 'POST', headers: { Origin: extension } })).status, 409);
+    assert.equal((await fetch(`${base}/pair`, { method: 'POST', headers: { Origin: `chrome-extension://${'b'.repeat(32)}` } })).status, 409);
     assert.equal(paired, false);
     assert.equal((await fetch(base + action, { method: 'POST', headers: { Origin: base } })).status, 200);
     assert.deepEqual(await pairing, { status: 200, data: { token } });
