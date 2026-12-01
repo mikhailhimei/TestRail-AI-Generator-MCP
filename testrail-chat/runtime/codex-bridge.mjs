@@ -11,7 +11,7 @@ import { createAutotestJobs } from './codex-autotests.mjs';
 
 import { runLocalAgent, agentCommand } from './local-agents.mjs';
 import { removeTemporaryWorkspace } from './temp-workspace.mjs';
-import { geminiAuthStatus, openGeminiLogin, openCliLogin } from './gemini-auth.mjs';
+import { geminiAuthStatus, openGeminiLogin, openCliLogin, openCodexLogin } from './gemini-auth.mjs';
 import { BRIDGE_RUNTIME_VERSION } from './bridge-update.mjs';
 import { createAuthStatusReader } from './local-auth-status.mjs';
 
@@ -218,7 +218,8 @@ export function agentLoginCommand(agent) {
 
 export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, confirmPair = async () => false, chatOptions, autotestOptions,
   geminiAuth = geminiAuthStatus, geminiLogin = () => openGeminiLogin(agentLoginCommand('gemini-mcp')),
-  loginAgent = agent => agent === 'gemini-mcp' ? geminiLogin() : openCliLogin(agentLoginCommand(agent), agent), authStatus }) {
+  loginAgent = agent => agent === 'gemini-mcp' ? geminiLogin()
+    : agent === 'codex' ? openCodexLogin(agentLoginCommand(agent)) : openCliLogin(agentLoginCommand(agent), agent), authStatus }) {
   if (!token || token.length < 32) throw new Error('Токен сервера должен содержать минимум 32 символа');
   let busy = false;
   let pairing = false;

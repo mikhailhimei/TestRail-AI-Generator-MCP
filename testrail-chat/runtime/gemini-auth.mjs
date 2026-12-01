@@ -32,6 +32,25 @@ export async function requireGeminiAuth(options) {
 const psQuote = value => "'" + value.replace(/'/g, "''") + "'";
 const shQuote = value => "'" + value.replace(/'/g, "'\\''") + "'";
 
+let codexLogin;
+
+// Codex owns the browser OAuth flow and local callback server; no terminal is needed.
+export function openCodexLogin(command, { launch = spawn, timeoutMs = 300_000 } = {}) {
+  if (codexLogin) return codexLogin;
+  const [binary, args] = command;
+  const pending = new Promise((resolve, reject) => {
+    const child = launch(binary, args, {
+      cwd: homedir(), shell: false, windowsHide: true, stdio: 'ignore', timeout: timeoutMs
+    });
+    child.once('error', () => reject(Error('Не удалось запустить вход в Codex. Проверьте установку Codex и повторите попытку.')));
+    child.once('spawn', () => { child.unref(); resolve({ pid: child.pid }); });
+    child.once('close', () => { if (codexLogin === pending) codexLogin = null; });
+  });
+  codexLogin = pending;
+  pending.catch(() => { if (codexLogin === pending) codexLogin = null; });
+  return pending;
+}
+
 export function geminiLoginCommand(command, platform = process.platform) {
   const [binary, args] = command;
   if (platform === 'win32') {
