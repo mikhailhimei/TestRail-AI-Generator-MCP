@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.29",
+  "release": "v1.5.30",
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
@@ -54,7 +54,6 @@
     "hash_format": "Committed LF source bytes",
     "privacy": "Only tri-state authentication and fixed basis codes returned; no account identities, tokens or raw CLI output."
   },
-  "published_installer_sha256": "9d78e0355674b3e18fe10814f7edbe2ba79e85b4a4c705e5c76f0a505586bcd3",
   "codex_browser_login_update": {
     "base_release": "v1.5.23",
     "integration": "Runs codex login directly in a hidden background process; Codex opens browser OAuth. Reuses active login, limits it to five minutes, preserves other CLI auth and MCP-specific runtime behavior.",
@@ -116,6 +115,19 @@
       "install-state.mjs": "54b86009e8de09379ed963f727da7f346ea8ca18ebe753b2086c04db1fd4e522",
       "plugin.json": "b61ce4bd7315d25e818005c6fad77f5fd55a4453bc06aa4e49c0b55ca714c43d",
       "runtime/bridge-update.mjs": "aad26806a825beabffa0703b86e295e26fac319657489ec1a66b53ae6363572b"
+    }
+  },
+  "pairing_design_update": {
+    "base_release": "v1.5.29",
+    "files": [
+      "testrail-chat/runtime/browser-pairing.mjs"
+    ],
+    "integration": "Updates browser confirmation styling and compact expiry state; retains same-origin consent, single-use requests and no-store responses.",
+    "verification": "63 MCP tests passed on Windows, including actual Chrome form approval. Installer ZIP CRC, version, runtime content, executable permissions and line endings verified; new expiry screen visually checked in Chrome.",
+    "sha256": {
+      "runtime/browser-pairing.mjs": "b88fba5de34e094f3c9129367cc66bbd82e475b8f2a4889c629888e105b7a9db",
+      "runtime/bridge-update.mjs": "bbff6bb7b1fe42eceea506fad9ff070e02cf37cb83ed93a9e3e9af63a3b5b63b",
+      "plugin.json": "c941ba681e15898b18792b66aa34d607e4423e07bfaf872bdf827c8fa047c4e8"
     }
   }
 }

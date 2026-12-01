@@ -28,8 +28,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          version=v1.5.29
-          title='v1.5.29 — Повторная установка без замены кэша'
+          version=v1.5.30
+          title='v1.5.30 — Обновлённая страница подключения'
           notes="release-artifacts/$version/notes.md"
           if ! draft=$(gh release view "$version" --json isDraft --jq '.isDraft' 2>/dev/null); then
             gh release create "$version" --draft --target "${{ github.sha }}" --title "$title" --notes-file "$notes"
