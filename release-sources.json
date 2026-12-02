@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.31",
+  "release": "v1.5.32",
   "generation_timeout_update": {
     "base_release": "v1.5.30",
     "timeout_ms": 1800000,
@@ -135,5 +135,17 @@
       "runtime/bridge-update.mjs": "bbff6bb7b1fe42eceea506fad9ff070e02cf37cb83ed93a9e3e9af63a3b5b63b",
       "plugin.json": "c941ba681e15898b18792b66aa34d607e4423e07bfaf872bdf827c8fa047c4e8"
     }
+  },
+  "document_link_access_update": {
+    "base_release": "v1.5.31",
+    "integration": "Adds independent allowLinkRead permission; preloads up to five HTTP/HTTPS documents without enabling source tools. Preserves existing MCP source path checks, source working directory, installer flows and 30-minute generation deadline.",
+    "verification": "73 MCP tests passed on Windows, including real HTTP documentation loading, permission isolation, limits, cancellation, source checks, installer and browser regressions. Unified installer ZIP verified against source and manifest v1.5.32.",
+    "sha256": {
+      "testrail-chat/runtime/codex-bridge.mjs": "98729ae08d258e4fce2f18070b63fca2856b74e78d072d9b0e1eecc2c30a54cd",
+      "testrail-chat/runtime/document-links.mjs": "0172d14357b6df4a91b28efdd44cbc3507fbc31d3f97d5d862dc1be44db8b78c",
+      "testrail-chat/runtime/bridge-update.mjs": "33cade4341c529a898f0b7424ec2b98444138695b2726e3280f9315e00656310",
+      "testrail-chat/plugin.json": "4d2259e619550736da828fc1a957f2869ffec0566c1a5e755d1956ff80c5bdd4"
+    },
+    "hash_format": "Committed LF source bytes"
   }
 }
