@@ -17,7 +17,7 @@ import { createAuthStatusReader } from './local-auth-status.mjs';
 import { createBrowserPairing } from './browser-pairing.mjs';
 
 const MAX_BODY = 12 * 1024 * 1024;
-const TIMEOUT = 300_000;
+const TIMEOUT = 30 * 60_000;
 
 export function codexCommand({ env = process.env, platform = process.platform,
   directory = path.dirname(fileURLToPath(import.meta.url)) } = {}) {

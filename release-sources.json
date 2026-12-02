@@ -1,5 +1,11 @@
 {
-  "release": "v1.5.30",
+  "release": "v1.5.31",
+  "generation_timeout_update": {
+    "base_release": "v1.5.30",
+    "timeout_ms": 1800000,
+    "verification": "66 MCP tests passed on Windows, including real HTTP deadline/abort and slot recovery for both source modes and explicit timeout override. Unified installer ZIP verified against source and manifest v1.5.31.",
+    "integration": "Raises the shared generation and refinement deadline to 30 minutes, with and without source reading. Preserves explicit timeout overrides, cancellation and autotest deadlines."
+  },
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
