@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.32",
+  "release": "v1.5.35",
   "generation_timeout_update": {
     "base_release": "v1.5.30",
     "timeout_ms": 1800000,
@@ -158,6 +158,7 @@
       "testrail-chat/runtime/codex-bridge.mjs": "f1d3f0bd4d55d6903438ae0710eacc001f55a8b4010c0482236b4ff3d53aa6b4",
       "tests/review-document-context.test.mjs": "4f7947f86b90303a2b21b8085bab46de5b07107925fe28ae251b5a83992768dd"
     },
-    "hash_format": "LF-normalized UTF-8 source bytes"
+    "hash_format": "LF-normalized UTF-8 source bytes",
+    "release": "v1.5.35"
   }
 }

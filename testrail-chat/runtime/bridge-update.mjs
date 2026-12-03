@@ -5,7 +5,7 @@ import { bridgeStateRoot, ensureBridgeToken } from './codex-runtime.mjs';
 
 const execute = promisify(execFile);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-export const BRIDGE_RUNTIME_VERSION = '1.5.32';
+export const BRIDGE_RUNTIME_VERSION = '1.5.35';
 
 function serviceEntry(commandLine) {
   return /"([^"]+[\\/]runtime[\\/]codex-service\.mjs)"|([^\s"]+[\\/]runtime[\\/]codex-service\.mjs)(?=\s|$)/.exec(commandLine)?.slice(1).find(Boolean);
@@ -128,3 +128,4 @@ export async function restartBridgeAfterUpdate(entry, { start, stateRoot = bridg
   }
   throw Error('Старый MCP-клиент повторно запускает прежний сервер. Закройте старые MCP-чаты и повторите установку.');
 }
+
