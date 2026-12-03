@@ -28,8 +28,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          version=v1.5.32
-          title='v1.5.32 — Документация по ссылкам и разрешения доступа'
+          version=v1.5.35
+          title='v1.5.35 — Актуальный запрос и загрузка страниц с авторизацией'
           notes="release-artifacts/$version/notes.md"
           if ! draft=$(gh release view "$version" --json isDraft --jq '.isDraft' 2>/dev/null); then
             gh release create "$version" --draft --target "${{ github.sha }}" --title "$title" --notes-file "$notes"
@@ -49,3 +49,4 @@ jobs:
             fi
           done
           gh release edit "$version" --draft=false --latest --title "$title" --notes-file "$notes"
+

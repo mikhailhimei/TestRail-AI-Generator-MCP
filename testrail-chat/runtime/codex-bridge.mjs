@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { appendLinkedDocuments } from './document-links.mjs';
+import { appendLinkedDocuments, validBrowserDocuments, documentLinks } from './document-links.mjs';
 import { spawn } from 'node:child_process';
 import { timingSafeEqual } from 'node:crypto';
 import { mkdtemp, readFile, writeFile, rm, stat, access } from 'node:fs/promises';
@@ -108,10 +108,10 @@ function checkGenerationError(text) {
   if (data && typeof data.testrailSourceError === 'string' && Object.keys(data).length === 1) throw new Error(data.testrailSourceError);
 }
 
-export async function runCodex({ prompt, systemPrompt, model, images, task = 'cases', allowSourceRead = false, allowLinkRead = false }, signal, onModel = () => {}) {
+export async function runCodex({ prompt, systemPrompt, model, images, task = 'cases', allowSourceRead = false, allowLinkRead = false, browserDocuments }, signal, onModel = () => {}) {
   const sources = await checkSourcePaths(prompt, allowSourceRead === true);
   const projectDirectory = await sourceWorkingDirectory(sources);
-  prompt = await appendLinkedDocuments(prompt, allowLinkRead === true, signal);
+  prompt = await appendLinkedDocuments(prompt, allowLinkRead === true, signal, undefined, browserDocuments);
   const dir = await mkdtemp(path.join(tmpdir(), 'testrail-codex-'));
   try {
     const output = path.join(dir, 'response.txt');
@@ -185,11 +185,11 @@ export async function runCodex({ prompt, systemPrompt, model, images, task = 'ca
   }
 }
 
-async function generateLocalAgent(agent, { prompt, systemPrompt, model, images, task, allowSourceRead = false, allowLinkRead = false }, signal, onModel) {
+async function generateLocalAgent(agent, { prompt, systemPrompt, model, images, task, allowSourceRead = false, allowLinkRead = false, browserDocuments }, signal, onModel) {
   const sources = await checkSourcePaths(prompt, allowSourceRead === true);
   const sourceDirectories = [...new Set(await Promise.all(sources.map(async source =>
     (await stat(source)).isDirectory() ? source : path.dirname(source))))];
-  prompt = await appendLinkedDocuments(prompt, allowLinkRead === true, signal);
+  prompt = await appendLinkedDocuments(prompt, allowLinkRead === true, signal, undefined, browserDocuments);
   const cwd = await mkdtemp(path.join(tmpdir(), 'testrail-agent-'));
   try {
     const attachments = [];
@@ -215,6 +215,7 @@ function validPayload(data) {
   return data && typeof data.prompt === 'string' && typeof data.systemPrompt === 'string' &&
     (data.allowSourceRead === undefined || typeof data.allowSourceRead === 'boolean') &&
     (data.allowLinkRead === undefined || typeof data.allowLinkRead === 'boolean') &&
+    validBrowserDocuments(data.browserDocuments, data.prompt, data.allowLinkRead === true) &&
     (data.task === undefined || data.task === 'cases' || data.task === 'specification' || data.task === 'mock') &&
     (data.prompt.trim() || data.images?.length) && data.prompt.length <= 200_000 &&
     data.systemPrompt.length <= 200_000 && typeof data.model === 'string' && data.model.length <= 200 &&
@@ -316,7 +317,7 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
     }
     const health = /^\/health(?:\/(gemini-mcp|copilot-mcp))?$/.exec(req.url);
     if (req.method === 'GET' && health) return reply(200, { status: 'ok', runtimeVersion: BRIDGE_RUNTIME_VERSION, busy: busy || autotests.busy,
-      model: activeAgent === (health[1] || 'codex') ? activeModel : null, autotestCaseActions: true });
+      model: activeAgent === (health[1] || 'codex') ? activeModel : null, autotestCaseActions: true, browserDocumentsSupported: true });
     if (req.url?.startsWith('/autotests/')) {
       if (req.method !== 'POST') return reply(405, { error: 'Ожидается POST' });
       if (!origin) return reply(403, { error: 'Запуск АТ доступен только из расширения Chrome' });
@@ -401,6 +402,9 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
       try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
       catch { return reply(400, { error: 'Некорректный JSON' }); }
       if (!validPayload(data)) return reply(400, { error: 'Некорректный запрос генерации' });
+      if (origin && data.allowLinkRead === true && data.browserDocuments === undefined && documentLinks(data.prompt).length) {
+        return reply(409, { code: 'EXTENSION_UPDATE_REQUIRED', error: 'Открытая панель использует старый код загрузки ссылок без авторизации Chrome. На chrome://extensions перезагрузите TestRail AI Generator (ID: ' + origin.slice('chrome-extension://'.length) + '), затем закройте и снова откройте его панель. Документация не загружалась на сервере.' });
+      }
       if (busy || autotests.busy) return reply(409, { error: 'Локальный сервер уже обрабатывает запрос' });
       if (controller.signal.aborted) return;
       busy = true;
@@ -427,4 +431,5 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
   server.once('close', () => { browserPairing.close(); chat.close(); autotests.close(); });
   return server;
 }
+
 

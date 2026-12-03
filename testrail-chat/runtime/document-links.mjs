@@ -2,6 +2,12 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_CONTEXT = 200_000;
 
 export function documentLinks(prompt) {
+  // Review requests carry history, previous AI output and cases as context.
+  // Only the latest user request selects pages to load, not links in that context.
+  const currentStart = 'АКТУАЛЬНЫЙ ЗАПРОС ПОЛЬЗОВАТЕЛЯ:\n';
+  if (prompt.startsWith(currentStart)) {
+    prompt = prompt.slice(currentStart.length).split(/\r?\n(?:КОНЕЦ АКТУАЛЬНОГО ЗАПРОСА ПОЛЬЗОВАТЕЛЯ|ИСТОРИЯ ЗАДАЧИ|ПРЕДЫДУЩИЙ ОТВЕТ ИИ|Доработай тест-кейсы ниже|Текущие тест-кейсы:)/)[0];
+  }
   // The attached PDF already contains its source page. Do not download it again.
   const request = prompt.split('ПРИЛОЖЕННЫЙ PDF:')[0];
   return [...new Set((request.match(/https?:\/\/[^\s<>"'`]+/gi) || [])
@@ -16,8 +22,8 @@ async function readDocument(url, signal, request) {
   });
   try {
     if (!response.ok) throw Error(`HTTP ${response.status}. Проверьте доступ к документу; закрытую страницу прикрепите как PDF из браузера`);
-    if (/\/(?:login|signin|sign-in|auth\/login)(?:[/?#]|$)/i.test(response.url)) {
-      throw Error('Страница требует входа. Прикрепите её как PDF из браузера');
+    if (/\/(?:login(?:\.action)?|signin|sign-in|auth\/login)(?:[/?#]|$)|[?&]permissionViolation=true/i.test(response.url)) {
+      throw Error('Страница требует входа или доступ к документу запрещён. Проверьте авторизацию и права в Confluence');
     }
     const type = (response.headers.get('content-type') || '').split(';')[0].trim();
     if (!/^(?:text\/(?:html|plain|markdown|x-markdown)|application\/(?:json|xhtml\+xml))$/i.test(type)) {
@@ -31,13 +37,18 @@ async function readDocument(url, signal, request) {
       if (size > MAX_BYTES) throw Error('Документ превышает 2 МБ');
       chunks.push(chunk);
     }
-    let content = Buffer.concat(chunks).toString('utf8');
+    const bytes = new Uint8Array(size);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    let content = new TextDecoder().decode(bytes);
     if (/html/i.test(type)) {
       if (/<input\b[^>]*\btype\s*=\s*["']?password\b/i.test(content)) {
-        throw Error('Страница требует входа. Прикрепите её как PDF из браузера');
+        throw Error('Страница требует входа. Войдите в Confluence вручную и повторите запрос; окна автоматически не открываются');
       }
       // Keep semantic HTML (tables, headings, lists) for the model, without executable page assets.
-      content = content.replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style|noscript|svg)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '');
+      content = content.replace(/<!--[\s\S]*?-->/g, '').replace(/<(head|script|style|noscript|svg|form)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+        .replace(/<(?:input|meta|link)\b[^>]*>/gi, '')
+        .replace(/<([a-z][\w:-]*)\b[^>]*>/gi, '<$1>');
       const readable = content.replace(/<[^>]+>/g, ' ').replace(/&(?:nbsp|#160);/g, ' ').trim();
       if (readable.length < 40) throw Error('На странице недостаточно текста. Возможно, она загружается через JavaScript; прикрепите открытую страницу как PDF');
     }
@@ -48,11 +59,12 @@ async function readDocument(url, signal, request) {
   }
 }
 
-export async function appendLinkedDocuments(prompt, allowed = false, signal, request = fetch) {
-  if (!allowed) return prompt;
+export async function loadLinkedDocuments(prompt, allowed = false, signal, request = fetch) {
+  if (!allowed) return [];
   const links = documentLinks(prompt);
   if (links.length > 5) throw Error('Можно прочитать не больше 5 ссылок за запрос. Оставьте ссылки на нужные документы');
   let result = prompt;
+  const documents = [];
   const timeout = AbortSignal.any([AbortSignal.timeout(30_000), ...(signal ? [signal] : [])]);
   for (const link of links) {
     timeout.throwIfAborted();
@@ -64,6 +76,26 @@ export async function appendLinkedDocuments(prompt, allowed = false, signal, req
     }
     result += `\n\n${document}`;
     if (result.length > MAX_CONTEXT) throw Error('Текст запроса с документацией превышает 200 000 символов. Выберите нужные разделы');
+    documents.push({ url: link, content: document });
   }
+  return documents;
+}
+
+export function validBrowserDocuments(documents, prompt, allowed) {
+  if (documents === undefined) return true; // Compatibility with earlier extensions.
+  if (!Array.isArray(documents) || documents.length > 5 || (!allowed && documents.length)) return false;
+  const links = allowed ? documentLinks(prompt) : [];
+  if (documents.length !== links.length || new Set(documents.map(item => item?.url)).size !== documents.length) return false;
+  return documents.every(item => item && typeof item.url === 'string' && links.includes(item.url) &&
+    typeof item.content === 'string' && item.content.trim() && item.content.length <= MAX_CONTEXT &&
+    Object.keys(item).every(key => ['url', 'content'].includes(key)));
+}
+
+export async function appendLinkedDocuments(prompt, allowed = false, signal, request = fetch, browserDocuments) {
+  if (!validBrowserDocuments(browserDocuments, prompt, allowed)) throw Error('Некорректные документы из браузера');
+  if (!allowed) return prompt;
+  const documents = browserDocuments ?? await loadLinkedDocuments(prompt, allowed, signal, request);
+  const result = [prompt, ...documents.map(document => document.content)].join('\n\n');
+  if (result.length > MAX_CONTEXT) throw Error('Текст запроса с документацией превышает 200 000 символов. Выберите нужные разделы');
   return result;
 }

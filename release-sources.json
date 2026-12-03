@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.32",
+  "release": "v1.5.35",
   "generation_timeout_update": {
     "base_release": "v1.5.30",
     "timeout_ms": 1800000,
@@ -147,5 +147,18 @@
       "testrail-chat/plugin.json": "4d2259e619550736da828fc1a957f2869ffec0566c1a5e755d1956ff80c5bdd4"
     },
     "hash_format": "Committed LF source bytes"
+  },
+  "review_document_context_update": {
+    "source_repository": "mikhailhimei/TestRail-AI-Generator",
+    "source_state": "Workspace export of verified source; extension distributed separately",
+    "integration": "Load links only from the latest review request. Keep historical URLs and prior AI responses as context without downloading them again. Accept exact Chrome-authenticated document snapshots on all CLI generation routes; reject stale extension requests before anonymous retrieval. Preserve MCP-specific source working directory, path validation, installer and authentication flows.",
+    "verification": "83 MCP tests passed on Windows. 81 passed in the sandbox; the Windows process inspection and real Chrome form checks also passed outside sandbox restrictions. No release publication requested.",
+    "sha256": {
+      "testrail-chat/runtime/document-links.mjs": "07e6cf22e4f4550827f89a48b97ebf27c88a3513684d313eb9f1e2ab6b9412ba",
+      "testrail-chat/runtime/codex-bridge.mjs": "f1d3f0bd4d55d6903438ae0710eacc001f55a8b4010c0482236b4ff3d53aa6b4",
+      "tests/review-document-context.test.mjs": "4f7947f86b90303a2b21b8085bab46de5b07107925fe28ae251b5a83992768dd"
+    },
+    "hash_format": "LF-normalized UTF-8 source bytes",
+    "release": "v1.5.35"
   }
 }
