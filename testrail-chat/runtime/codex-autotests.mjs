@@ -14,6 +14,8 @@ export function validateAutotestRequest(data) {
     throw Error('Укажите полный путь к проекту и корректные данные задачи.');
   }
   if (data.pageUrl !== undefined && typeof data.pageUrl !== 'string') throw Error('Укажите корректный URL страницы.');
+  const commandMode = data.commandMode === undefined ? 'combined' : data.commandMode;
+  if (!['test-cases', 'combined', 'actual'].includes(commandMode)) throw Error('Выберите корректную основу для команды.');
   let page;
   if (data.pageUrl?.trim()) {
     try { page = new URL(data.pageUrl.trim()); } catch { throw Error('Укажите корректный URL страницы.'); }
@@ -33,19 +35,26 @@ export function validateAutotestRequest(data) {
       preconditions: testCase.preconditions, steps: testCase.steps.map(({ step, expected_result }) => ({ step, expected_result })) };
   });
   if (new Set(cases.map(item => item.caseIdNumeric)).size !== cases.length) throw Error('ТК не должны повторяться.');
-  const request = { pageUrl: page?.href || '',
+  const request = { pageUrl: page?.href || '', commandMode,
     projectPath: data.projectPath.trim(), description: data.description?.trim() || '', mocks: data.mocks.trim(), model: data.model?.trim() || '', cases };
   if (JSON.stringify(request).length > 500000) throw Error('Выбранные ТК слишком большие. Запустите меньшую группу.');
   return request;
 }
 
 export function autotestPrompt(request) {
+  const mode = request.commandMode || 'combined';
+  const instructions = {
+    'test-cases': 'Строго по тест-кейсам. Для создания и обновления автотестов используй только сценарии, предусловия и ожидаемые результаты переданных ТК. Не меняй ожидания под текущую реализацию и не добавляй сценарии вне ТК. Фактические расхождения укажи в отчёте. Если ТК не переданы или недостаточны, запроси их уточнение; не придумывай покрытие.',
+    combined: 'Тест-кейсы + фактическое поведение. Используй ТК как основу покрытия и изучи реальную работу приложения. Сохраняй явные ожидаемые результаты ТК; расхождения с реализацией перечисли в отчёте, не подгоняй ожидания под дефекты. Дополняй покрытие наблюдаемыми сценариями, не противоречащими ТК. При неоднозначном конфликте запроси уточнение.',
+    actual: 'Строго по фактическому поведению. Строй сценарии и ожидаемые результаты по наблюдаемой работе приложения. ТК используй для выбора области и связи с TestRail ID, но не переноси их ожидаемые результаты без подтверждения. Отличия от ТК перечисли в отчёте. Если поведение невозможно проверить в браузере или запуском приложения, сообщи об ограничении и запроси данные; не выдавай предположения по коду за наблюдаемый результат.'
+  };
   return `${request.continuation ? 'Продолжи ранее начатую работу. Проверь уже сделанные изменения и заверши оставшиеся задачи.\n' : ''}Изучи проект и актуализируй автотесты по правилам проекта и типу каждого переданного ТК.
 Работай в текущей папке проекта. Сначала прочитай AGENTS.md и инструкции проекта, изучи существующие автотесты, page objects и моки.
+Основа для команды: ${instructions[mode]}
 ${request.pageUrl
     ? 'Используй доступные в проекте инструменты браузера для изучения страницы. Если нет доступа, авторизации или инструментов, явно сообщи об этом; не выдумывай результат изучения.'
     : 'Ссылка на страницу не указана. Актуализируй автотесты на основе переданных ТК, описания и существующего кода проекта.'}
-${request.cases.length ? '' : 'Тест-кейсы не переданы. Создай или обнови автотесты по описанию пользователя, указанной странице и коду проекта. Не придумывай TestRail ID. Если требований недостаточно, сообщи, какие данные нужно уточнить.'}
+${request.cases.length ? '' : `Тест-кейсы не переданы. ${mode === 'test-cases' ? 'Запроси тест-кейсы перед созданием или обновлением автотестов.' : 'Создай или обнови автотесты по описанию пользователя, указанной странице и коду проекта с учётом выбранной основы для команды.'} Не придумывай TestRail ID. Если требований недостаточно, сообщи, какие данные нужно уточнить.`}
 Обработай каждый ТК по его полю type:
 - type: "Delete" — найди существующие автотесты по точному caseIdNumeric (TestRail ID), включая аннотации, теги и таблицы связей проекта, и удали только проверки этого кейса. Заголовок «Удалить» — служебная пометка, не название сценария для реализации. Не создавай и не обновляй автотест для такого кейса.
 - Для остальных типов создай или актуализируй автотесты, сохрани связь с их TestRail ID, используй существующие соглашения и указания по мокам.
@@ -61,6 +70,14 @@ ${JSON.stringify({ страница: request.pageUrl, проект: request.proj
     ...(request.followUps?.length ? { уточнения: request.followUps } : {}),
     описание: request.description || 'Не указано.',
     моки: request.mocks || 'Не указаны: следуй правилам проекта.', ТК: request.cases }, null, 2)}`;
+}
+
+function withAdditionalCases(request, cases) {
+  if (cases === undefined) return request;
+  const additions = validateAutotestRequest({ ...request, cases }).cases;
+  const merged = new Map(request.cases.map(item => [item.caseIdNumeric, item]));
+  for (const item of additions) merged.set(item.caseIdNumeric, item);
+  return { ...request, ...validateAutotestRequest({ ...request, cases: [...merged.values()] }) };
 }
 
 export async function runAutotestCodex(request, signal, report, command) {
@@ -177,19 +194,20 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
       } finally { reserving = false; }
     },
     get(id) { const job = jobs.get(id); return job ? snapshot(job) : null; },
-    async recover(id, request, message) {
+    async recover(id, request, message, cases) {
       if (!request || !['codex', 'gemini-mcp', 'copilot-mcp'].includes(request.agent)) {
         throw Error('Не удалось восстановить контекст задачи. Начните новую задачу.');
       }
       if (message !== undefined && (typeof message !== 'string' || !message.trim() || message.length > 4000 || message.includes('\0'))) {
         throw Error('Введите уточнение длиной до 4000 символов.');
       }
-      return this.start({ ...request, followUps: [...(request.followUps || []), ...(message === undefined ? [] : [message.trim()])] }, request.agent, { id });
+      return this.start({ ...withAdditionalCases(request, cases), followUps: [...(request.followUps || []), ...(message === undefined ? [] : [message.trim()])] }, request.agent, { id });
     },
-    continue(id, message) {
+    continue(id, message, cases) {
       const job = jobs.get(id);
       if (!job) return null;
       if (active()) throw Error('Генерация АТ уже выполняется.');
+      let request = withAdditionalCases(job.request, cases);
       if (message === undefined) {
         if (job.state === 'completed') throw Error('Для завершённой задачи укажите уточнение.');
       } else {
@@ -198,8 +216,10 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
         }
         const followUps = [...(job.request.followUps || []), message.trim()];
         if (followUps.join('').length > 20000) throw Error('Лимит уточнений достигнут. Начните новую задачу.');
-        job.request = { ...job.request, followUps };
+        request = { ...request, followUps };
       }
+      job.request = request;
+      job.caseIds = request.cases.map(item => item.caseIdNumeric);
       launch(job, true);
       return snapshot(job);
     },

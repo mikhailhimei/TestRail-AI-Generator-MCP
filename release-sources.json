@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.35",
+  "release": "v1.5.36",
   "generation_timeout_update": {
     "base_release": "v1.5.30",
     "timeout_ms": 1800000,
@@ -11,7 +11,7 @@
     "included": false,
     "compatibility": "Requires updated extension with optional automation cases and restart menu. Extension distributed separately."
   },
-  "verification": "MCP tests on Windows cover optional cases on all agent HTTP routes, validation, case actions and recovery. Extension tests cover automation reset, no-case requests and automatic prompt persistence.",
+  "verification": "88 MCP tests passed on Windows. 86 passed inside the sandbox; the two real Windows process and Chrome form checks passed outside sandbox restrictions.",
   "runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
@@ -160,5 +160,23 @@
     },
     "hash_format": "LF-normalized UTF-8 source bytes",
     "release": "v1.5.35"
+  },
+  "clarification_and_autotest_continuation_update": {
+    "base_release": "v1.5.35",
+    "source_repository": "mikhailhimei/TestRail-AI-Generator",
+    "source_state": "Verified workspace export; exact MCP runtime integration committed with this release",
+    "integration": "Return business clarifications as structured question results, merge additional cases into existing or recovered autotest jobs, and retain command basis. Preserve MCP-specific source working directory, path checks, Chrome document snapshots, installation flows and the one-hour autotest deadline.",
+    "verification": "88 MCP tests passed on Windows. 86 passed inside the sandbox; the two real Windows process and Chrome form checks passed outside sandbox restrictions.",
+    "sha256": {
+      "testrail-chat/runtime/codex-bridge.mjs": "c836a9af07128fd8812e5870ced26e786a42a39e9a8d4528ffb4a2a2d940c822",
+      "testrail-chat/runtime/codex-autotests.mjs": "a6ac02c52bb66bdfb7fe736dfb9864e0c82478e187571552637c723a9f2c5b82",
+      "testrail-chat/runtime/generation-response.mjs": "4ac3cd61e91f269487d963bac6699cf9880e51977c2b4c45e347724a01ba586f",
+      "testrail-chat/runtime/bridge-update.mjs": "e3ef3f4946fc28d95b275d136378d781d62927ea8d02df163f02d6dc77651d2f",
+      "testrail-chat/plugin.json": "f6ff9d47ca89415bbf78cb3bdca1932c409cb4c37cce352ef5362cbcb157aae1",
+      "tests/generation-clarification.test.mjs": "dff5134314b0b76a986bad19722dd0e735dc31d3f1025bf5fece81840b209253",
+      "tests/autotest-extra-cases.test.mjs": "09b6b77523bf5f0d4254c0b5d1cd7633812ed178219da5844428af6b71956c1f"
+    },
+    "hash_format": "LF-normalized UTF-8 source bytes",
+    "release": "v1.5.36"
   }
 }
