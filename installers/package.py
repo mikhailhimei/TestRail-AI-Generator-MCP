@@ -63,7 +63,7 @@ for agent in (("setup",) if setup_only else ("codex", "gemini", "copilot", "setu
                     add_file(archive, file.name, file.read_bytes())
         if agent == "setup":
             menu = source / "installers" / "menu"
-            for name in ("setup.mjs", "Install Windows.cmd", "Install Linux.sh"):
+            for name in ("setup.mjs", "register-mcp.mjs", "Install Windows.cmd", "Install Linux.sh"):
                 add_file(archive, name, (menu / name).read_bytes())
             add_file(archive, "Install macOS.command", (menu / "Install Linux.sh").read_bytes())
         elif agent != "codex":

@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { ensureCli, qwenCommand } from './install-cli.mjs';
 import { installStandaloneService } from './runtime/codex-service.mjs';
 import { agentCommand } from './runtime/local-agents.mjs';
+import { registerCopilotMcp } from './register-mcp.mjs';
 
 const providers = ['codex', 'gemini', 'copilot', 'qwen'];
 const input = createInterface({
@@ -52,7 +53,8 @@ async function configureMcp(provider) {
   const args = provider === 'gemini' ? ['mcp', 'add', 'testrail-extension', process.execPath, server] : provider !== 'copilot'
     ? ['mcp', 'add', '--scope', 'user', 'testrail-extension', process.execPath, server]
     : ['mcp', 'add', 'testrail-extension', '--', process.execPath, server];
-  run(command, [...prefix, ...args]);
+  if (provider === 'copilot') registerCopilotMcp(command, prefix, server);
+  else run(command, [...prefix, ...args]);
   console.log('TestRail MCP добавлен. Откройте новую сессию и войдите в аккаунт, если потребуется.');
   if (provider === 'qwen') {
     console.log('Запустите qwen, настройте модель Qwen или DeepSeek и проверьте подключение командой /mcp list.');

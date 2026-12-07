@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.36",
+  "release": "v1.5.37",
   "generation_timeout_update": {
     "base_release": "v1.5.30",
     "timeout_ms": 1800000,
@@ -178,5 +178,10 @@
     },
     "hash_format": "LF-normalized UTF-8 source bytes",
     "release": "v1.5.36"
+  },
+  "copilot_registration_update": {
+    "base_release": "v1.5.36",
+    "integration": "Replace only the existing testrail-extension registration when Copilot reports an exact duplicate-server error. Preserve CLI failures and include the registration helper in the unified installer.",
+    "verification": "Five targeted installer registration tests passed; unified installer ZIP contents and CRC verified."
   }
 }

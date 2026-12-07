@@ -28,8 +28,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          version=v1.5.36
-          title='v1.5.36 — Уточнения в диалоге и добавление ТК в АТ'
+          version=v1.5.37
+          title='v1.5.37 — Повторная установка Copilot MCP'
           notes="release-artifacts/$version/notes.md"
           if ! draft=$(gh release view "$version" --json isDraft --jq '.isDraft' 2>/dev/null); then
             gh release create "$version" --draft --target "${{ github.sha }}" --title "$title" --notes-file "$notes"
