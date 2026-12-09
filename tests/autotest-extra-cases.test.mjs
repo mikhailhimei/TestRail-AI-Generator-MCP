@@ -55,17 +55,23 @@ test('the bridge advertises and passes extra cases for existing and recovered jo
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Origin: `chrome-extension://${'a'.repeat(32)}` }, body: JSON.stringify(data) });
   try {
     assert.equal((await (await fetch(`${base}/health`, { headers: { Authorization: `Bearer ${token}` } })).json()).autotestCaseContinuation, true);
+    assert.equal((await (await fetch(`${base}/health`, { headers: { Authorization: `Bearer ${token}` } })).json()).autotestMockFiles, true);
+    assert.equal((await (await fetch(`${base}/health`, { headers: { Authorization: `Bearer ${token}` } })).json()).autotestMockContinuation, true);
     const recovery = { ...request(directory), agent: 'gemini-mcp', followUps: ['Earlier clarification'] };
     const added = { ...caseData, caseIdNumeric: '124' };
-    const recovered = await post('continue', { id: 'lost-job', recovery, cases: [added] });
+    const recoveredMocks = [{ name: 'recovered.json', json: '{}' }];
+    const recovered = await post('continue', { id: 'lost-job', recovery, cases: [added], mockFiles: recoveredMocks });
     assert.equal(recovered.status, 200); await tick();
     assert.deepEqual(attempts[0].cases, [caseData, added]);
+    assert.deepEqual(attempts[0].mockFiles, recoveredMocks);
     const latest = { ...caseData, caseIdNumeric: '125' };
-    const next = await post('follow-up', { id: 'lost-job', recovery: { ...recovery, agent: 'codex' }, message: 'Add more cases', cases: [latest] });
+    const newMocks = [{ name: 'additional.json', json: '[]' }];
+    const next = await post('follow-up', { id: 'lost-job', recovery: { ...recovery, agent: 'codex' }, message: 'Add more cases', cases: [latest], mockFiles: newMocks });
     assert.equal(next.status, 200); await tick();
     assert.equal(attempts[1].agent, 'gemini-mcp');
     assert.deepEqual(attempts[1].cases, [caseData, added, latest]);
     assert.deepEqual(attempts[1].followUps, ['Earlier clarification', 'Add more cases']);
+    assert.deepEqual(attempts[1].mockFiles, [...recoveredMocks, ...newMocks]);
   } finally {
     server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
     await rm(directory, { recursive: true, force: true });

@@ -35,9 +35,29 @@ export function validateAutotestRequest(data) {
       preconditions: testCase.preconditions, steps: testCase.steps.map(({ step, expected_result }) => ({ step, expected_result })) };
   });
   if (new Set(cases.map(item => item.caseIdNumeric)).size !== cases.length) throw Error('ТК не должны повторяться.');
+  let mockFiles;
+  if (data.mockFiles !== undefined) {
+    if (!Array.isArray(data.mockFiles) || data.mockFiles.length > 50) throw Error('Можно прикрепить до 50 JSON-моков.');
+    const names = new Set();
+    let total = 0;
+    mockFiles = data.mockFiles.map(file => {
+      if (!file || typeof file.name !== 'string' || !file.name.trim() || file.name.length > 100 ||
+          !/\.json$/i.test(file.name) || /[\\/"\x00-\x1f]/.test(file.name) || typeof file.json !== 'string') {
+        throw Error('Некорректное имя или содержимое JSON-мока.');
+      }
+      const name = file.name.trim();
+      if (names.has(name.toLowerCase())) throw Error('Имена JSON-моков не должны повторяться.');
+      names.add(name.toLowerCase());
+      total += Buffer.byteLength(file.json, 'utf8');
+      if (total > 1024 * 1024) throw Error('Общий размер JSON-моков больше 1 МБ.');
+      try { JSON.parse(file.json); } catch { throw Error(`Некорректный JSON в файле ${name}.`); }
+      return { name, json: file.json };
+    });
+  }
   const request = { pageUrl: page?.href || '', commandMode,
     projectPath: data.projectPath.trim(), description: data.description?.trim() || '', mocks: data.mocks.trim(), model: data.model?.trim() || '', cases };
   if (JSON.stringify(request).length > 500000) throw Error('Выбранные ТК слишком большие. Запустите меньшую группу.');
+  if (mockFiles !== undefined) request.mockFiles = mockFiles;
   return request;
 }
 
@@ -50,6 +70,7 @@ export function autotestPrompt(request) {
   };
   return `${request.continuation ? 'Продолжи ранее начатую работу. Проверь уже сделанные изменения и заверши оставшиеся задачи.\n' : ''}Изучи проект и актуализируй автотесты по правилам проекта и типу каждого переданного ТК.
 Работай в текущей папке проекта. Сначала прочитай AGENTS.md и инструкции проекта, изучи существующие автотесты, page objects и моки.
+Если переданы JSON-файлы моков, используй их точное содержимое в соответствующих сценариях. Сначала определи принятую в проекте папку моков или фикстур, затем сохрани файлы в ней и подключи их к автотестам средствами проекта. Имена вложений — имена файлов, а не пути назначения. Не перезаписывай отличающиеся существующие файлы без необходимости: выбери отдельное имя и сохрани существующие сценарии. Не оставляй моки только в отчёте. В конце укажи пути сохранённых файлов и где они используются.
 Основа для команды: ${instructions[mode]}
 ${request.pageUrl
     ? 'Используй доступные в проекте инструменты браузера для изучения страницы. Если нет доступа, авторизации или инструментов, явно сообщи об этом; не выдумывай результат изучения.'
@@ -69,7 +90,16 @@ ${request.cases.length ? '' : `Тест-кейсы не переданы. ${mode
 ${JSON.stringify({ страница: request.pageUrl, проект: request.projectPath,
     ...(request.followUps?.length ? { уточнения: request.followUps } : {}),
     описание: request.description || 'Не указано.',
-    моки: request.mocks || 'Не указаны: следуй правилам проекта.', ТК: request.cases }, null, 2)}`;
+    моки: request.mocks || 'Не указаны: следуй правилам проекта.',
+    ...(request.mockFiles?.length ? { файлы_моков: request.mockFiles } : {}), ТК: request.cases }, null, 2)}`;
+}
+
+function withAdditionalMocks(request, mockFiles) {
+  if (mockFiles === undefined) return request;
+  const additions = validateAutotestRequest({ ...request, mockFiles }).mockFiles;
+  const merged = new Map((request.mockFiles || []).map(file => [file.name.toLowerCase(), file]));
+  for (const file of additions) merged.set(file.name.toLowerCase(), file);
+  return { ...request, ...validateAutotestRequest({ ...request, mockFiles: [...merged.values()] }) };
 }
 
 function withAdditionalCases(request, cases) {
@@ -194,20 +224,20 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
       } finally { reserving = false; }
     },
     get(id) { const job = jobs.get(id); return job ? snapshot(job) : null; },
-    async recover(id, request, message, cases) {
+    async recover(id, request, message, cases, mockFiles) {
       if (!request || !['codex', 'gemini-mcp', 'copilot-mcp'].includes(request.agent)) {
         throw Error('Не удалось восстановить контекст задачи. Начните новую задачу.');
       }
       if (message !== undefined && (typeof message !== 'string' || !message.trim() || message.length > 4000 || message.includes('\0'))) {
         throw Error('Введите уточнение длиной до 4000 символов.');
       }
-      return this.start({ ...withAdditionalCases(request, cases), followUps: [...(request.followUps || []), ...(message === undefined ? [] : [message.trim()])] }, request.agent, { id });
+      return this.start({ ...withAdditionalMocks(withAdditionalCases(request, cases), mockFiles), followUps: [...(request.followUps || []), ...(message === undefined ? [] : [message.trim()])] }, request.agent, { id });
     },
-    continue(id, message, cases) {
+    continue(id, message, cases, mockFiles) {
       const job = jobs.get(id);
       if (!job) return null;
       if (active()) throw Error('Генерация АТ уже выполняется.');
-      let request = withAdditionalCases(job.request, cases);
+      let request = withAdditionalMocks(withAdditionalCases(job.request, cases), mockFiles);
       if (message === undefined) {
         if (job.state === 'completed') throw Error('Для завершённой задачи укажите уточнение.');
       } else {

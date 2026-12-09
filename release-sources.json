@@ -1,5 +1,10 @@
 {
-  "release": "v1.5.37",
+  "release": "v1.5.38",
+  "autotest_mock_files_update": {
+    "base_release": "v1.5.37",
+    "integration": "Adds optional validated JSON mock files to autotest requests, agent prompts and persisted recovery context. Advertises autotestMockFiles support; retains all existing MCP-specific source reading, Chrome documents, deadlines and installer behavior.",
+    "limits": "50 JSON files, 1 MiB total UTF-8 content; unique filenames without directory separators."
+  },
   "generation_timeout_update": {
     "base_release": "v1.5.30",
     "timeout_ms": 1800000,
