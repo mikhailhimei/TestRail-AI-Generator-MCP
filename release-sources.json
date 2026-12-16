@@ -188,5 +188,22 @@
     "base_release": "v1.5.36",
     "integration": "Replace only the existing testrail-extension registration when Copilot reports an exact duplicate-server error. Preserve CLI failures and include the registration helper in the unified installer.",
     "verification": "Five targeted installer registration tests passed; unified installer ZIP contents and CRC verified."
+  },
+  "generation_sources_and_standalone_update": {
+    "release": "v1.5.39",
+    "base_release": "v1.5.38",
+    "source_repository": "mikhailhimei/TestRail-AI-Generator",
+    "integration": "Preserve MCP-specific source paths and working directory; integrate generation source help and inline requirement instructions; add standalone Windows CMD with verified embedded Codex 0.167.2.",
+    "verification": "96 MCP tests passed on Windows; bundled Codex and CMD MCP initialize/tools/list passed; extension production build and 18 targeted tests passed.",
+    "sha256": {
+      "testrail-chat/runtime/codex-bridge.mjs": "b5f1cd929ed3423902f61604f132bfeb41407a2af569fcc8359d6cc96bfe06b4",
+      "testrail-chat/runtime/document-links.mjs": "d729c09dbccf2e2c0a8ff5479208803fed5eda15c3713c5bf35d190557285893",
+      "testrail-chat/runtime/bridge-update.mjs": "a3293f77ff1132784cc1bb3845cbef2e2b1fb9e5819317f70f33ebfb2b7cd376",
+      "testrail-chat/plugin.json": "6b172c6bc48cfc2363a985acddbfbba56514e447eb24bbecaffe948059152ea8",
+      "installers/standalone/mcp-standalone.mjs": "ce0ee8bc18f8bce4c3e5dc4e030bc14966a1d1acc4019cf174c1d09a813ba6e0",
+      "installers/standalone/mcp-embedded-codex.mjs": "f0b7fcecaf98f338bd57dfbe7f73ee39f61dd99311a9d238875200bb365e1476",
+      "installers/standalone/package.mjs": "7be11770d9925cbfbe213c312c6a1436fb737005699da8b6aa6b30b1cbbf6d02"
+    },
+    "hash_format": "LF-normalized UTF-8 source bytes"
   }
 }

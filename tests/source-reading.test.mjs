@@ -7,7 +7,7 @@ import { runCodex, checkSourcePaths, extractSourcePaths, sourceWorkingDirectory,
 
 test('requirements paths are checked on the server before starting generation', async () => {
   const missing = '/home/testrail-source-fixture-not-present/project';
-  await assert.rejects(checkSourcePaths(`Прочитай ${missing}`), /Разрешить чтение исходников/);
+  await assert.rejects(checkSourcePaths(`Прочитай ${missing}`), /Источники для генерации/);
   await assert.rejects(runCodex({ prompt: `Прочитай ${missing}`, systemPrompt: '', images: [], allowSourceRead: true }), /Исходники недоступны.*ENOENT/);
   assert.deepEqual(await checkSourcePaths('Страница /my-account/requests, ручка /bff/claims/list'), []);
   assert.deepEqual(await checkSourcePaths('Документация https://host/home/example'), []);
@@ -64,7 +64,7 @@ test('Windows drive paths, quoted spaces and UNC paths require explicit permissi
   assert.deepEqual(extractSourcePaths(String.raw`Проект "D:\Shared folder\ui" и 'D:/other folder/ui'`), [String.raw`D:\Shared folder\ui`, String.raw`D:\other folder\ui`]);
   assert.deepEqual(extractSourcePaths(String.raw`Проект \\server\share\ui`), [String.raw`\\server\share\ui`]);
   assert.deepEqual(extractSourcePaths('Документация https://host/home/project'), []);
-  await assert.rejects(checkSourcePaths('Проект D:/Shared/ui/ui'), /Разрешить чтение исходников/);
+  await assert.rejects(checkSourcePaths('Проект D:/Shared/ui/ui'), /Источники для генерации/);
   await assert.rejects(checkSourcePaths('Проект D:/Shared/ui/ui', true, { platform: 'linux' }), /Путь Windows.*сервер/);
   const checked = [];
   const statFile = async file => { checked.push(file); return { isDirectory: () => true }; };

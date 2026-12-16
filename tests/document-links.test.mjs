@@ -16,6 +16,13 @@ test('no link permission means no network request', async () => {
   assert.equal(await appendLinkedDocuments(prompt, false, undefined, () => assert.fail('Network access denied')), prompt);
 });
 
+test('inline SEO requirements do not need page loading when link reading is disabled', async () => {
+  const prompt = 'По странице https://www.mvideo.ru/gift-cards нужно написать 3 кейса\nTitle: Подарочные карты\nDescription: Электронные подарочные карты М.Видео\nH1: Подарочные карты';
+  assert.equal(await appendLinkedDocuments(prompt, false, undefined, () => assert.fail('Unexpected page request')), prompt);
+  await assert.rejects(appendLinkedDocuments(prompt, true, undefined, async () =>
+    new Response('<div id="app"></div>', { headers: { 'content-type': 'text/html' } })), /Источники для генерации.*Только текст и вложения/);
+});
+
 test('loads documentation as data, preserves tables, and does not follow nested links', async () => {
   const requests = [];
   const text = await appendLinkedDocuments('Прочитай https://docs.test/spec', true, undefined, async url => {

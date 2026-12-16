@@ -72,7 +72,7 @@ export async function loadLinkedDocuments(prompt, allowed = false, signal, reque
     try { document = await readDocument(link, timeout, request); }
     catch (error) {
       signal?.throwIfAborted();
-      throw Error(`Не удалось прочитать документацию ${link}: ${error.message}`);
+      throw Error(`Не удалось загрузить страницу ${link}: ${error.message}. Если ссылка указана только как адрес проверяемой страницы, а требования уже есть в тексте, в «Дополнительных параметрах» → «Источники для генерации» выберите «Только текст и вложения» или «Текст и вложения + поиск в папках».`);
     }
     result += `\n\n${document}`;
     if (result.length > MAX_CONTEXT) throw Error('Текст запроса с документацией превышает 200 000 символов. Выберите нужные разделы');
