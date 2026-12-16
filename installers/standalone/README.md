@@ -14,6 +14,8 @@
 
 ## Пересборка CMD
 
+Для загрузки DOCX, XLSX/XLS, PPTX, HTML, CSV, TXT и MD через Microsoft MarkItDown дополнительно установите Python 3.10+ и выполните `python -m pip install "markitdown[docx,xlsx,xls,pptx]==0.1.10"`. При использовании другого окружения задайте `TESTRAIL_MARKITDOWN_PYTHON` до запуска CMD. PDF читаются в браузере без Python.
+
 Исходники находятся в этой папке и в `testrail-chat/runtime`. Для сборки нужны Node.js и пакет `rolldown`; для распаковки встроенного CLI при сборке используется пакет `fflate`.
 
 Скачайте опубликованный CMD как контейнер проверенного архива Codex и выполните из корня репозитория:

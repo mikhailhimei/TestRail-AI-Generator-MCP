@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { convertDocument } from './markitdown.mjs';
 import { appendLinkedDocuments, validBrowserDocuments, documentLinks } from './document-links.mjs';
 import { spawn } from 'node:child_process';
 import { timingSafeEqual } from 'node:crypto';
@@ -221,12 +222,13 @@ export function agentLoginCommand(agent) {
   return [binary, [...prefix, ...(agent === 'gemini-mcp' ? ['acp', '--login'] : ['codex', 'copilot-mcp'].includes(agent) ? ['login'] : [])]];
 }
 
-export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, confirmPair, browserPairingOptions, chatOptions, autotestOptions,
+export function createBridge({ token, generate = runCodex, convert = convertDocument, timeoutMs = TIMEOUT, confirmPair, browserPairingOptions, chatOptions, autotestOptions,
   geminiAuth = geminiAuthStatus, geminiLogin = () => openGeminiLogin(agentLoginCommand('gemini-mcp')),
   loginAgent = agent => agent === 'gemini-mcp' ? geminiLogin()
     : agent === 'codex' ? openCodexLogin(agentLoginCommand(agent)) : openCliLogin(agentLoginCommand(agent), agent), authStatus }) {
   if (!token || token.length < 32) throw new Error('Токен сервера должен содержать минимум 32 символа');
   let busy = false;
+  let converting = false;
   let pairing = false;
   let pairingOrigin = null;
   let pairingAction = null;
@@ -304,6 +306,27 @@ export function createBridge({ token, generate = runCodex, timeoutMs = TIMEOUT, 
       } finally { pairing = false; pairingOrigin = null; pairingAction = null; }
     }
     if (!authenticated) return reply(401, { error: 'Неверный токен локального сервера' });
+    if (req.url === '/documents/convert') {
+      if (req.method !== 'POST') return reply(405, { error: 'Ожидается POST' });
+      if (!req.headers['content-type']?.startsWith('application/json')) return reply(415, { error: 'Ожидается application/json' });
+      if (converting) return reply(409, { error: 'Дождитесь завершения преобразования документа' });
+      converting = true;
+      const controller = new AbortController();
+      const cancel = () => controller.abort();
+      res.once('close', cancel);
+      try {
+        const chunks = [];
+        let size = 0;
+        for await (const chunk of req) {
+          size += chunk.length;
+          if (size > 14 * 1024 * 1024) return reply(413, { error: 'Документ больше 10 МБ' });
+          chunks.push(chunk);
+        }
+        const data = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        return reply(200, await convert(data, controller.signal));
+      } catch (error) { return reply(400, { error: error.message }); }
+      finally { converting = false; res.removeListener('close', cancel); }
+    }
     if (req.url === '/auth/gemini-mcp' && req.method === 'GET') {
       try { return reply(200, await geminiAuth()); }
       catch (error) { return reply(400, { error: error.message }); }

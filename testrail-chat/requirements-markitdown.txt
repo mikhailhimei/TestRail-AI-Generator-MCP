@@ -1,0 +1,1 @@
+markitdown[docx,xlsx,xls,pptx]==0.1.10

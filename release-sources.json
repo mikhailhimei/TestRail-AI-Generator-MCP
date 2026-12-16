@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.38",
+  "release": "v1.5.40",
   "autotest_mock_files_update": {
     "base_release": "v1.5.37",
     "integration": "Adds optional validated JSON mock files to autotest requests, agent prompts and persisted recovery context. Advertises autotestMockFiles support; retains all existing MCP-specific source reading, Chrome documents, deadlines and installer behavior.",
@@ -14,9 +14,9 @@
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
-    "compatibility": "Requires updated extension with optional automation cases and restart menu. Extension distributed separately."
+    "compatibility": "MarkItDown upload support requires extension 1.4.5 or newer. Extension ZIP is included in this release."
   },
-  "verification": "88 MCP tests passed on Windows. 86 passed inside the sandbox; the two real Windows process and Chrome form checks passed outside sandbox restrictions.",
+  "verification": "99 MCP tests passed on Windows, including real Chrome approval and Windows process checks. Packaged installer health reports 1.5.40; real MarkItDown HTTP conversion, standalone CMD syntax, ZIP CRCs and SHA-256 checksums verified. Extension production build and document upload checks passed.",
   "runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
@@ -218,5 +218,11 @@
       "src/components/tabs/InstructionTab.tsx": "93f28eca4e45c7fdcba71aee6c9d213f6e861ddb9881b2fa78fe45e0d282f24d"
     },
     "hash_format": "LF-normalized UTF-8 source bytes"
+  },
+  "markitdown_update": {
+    "base_release": "v1.5.39",
+    "integration": "Adds authenticated uploaded-document conversion through local Microsoft MarkItDown 0.1.10. Preserves MCP-specific source permissions, installer behavior and autotest recovery.",
+    "limits": "10 MiB per document; 200000 output characters; 60-second subprocess deadline; one conversion at a time.",
+    "python": "Optional Python 3.10+ with markitdown[docx,xlsx,xls,pptx]==0.1.10. Uploaded bytes only; third-party plugins disabled."
   }
 }

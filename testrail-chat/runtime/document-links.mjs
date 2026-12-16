@@ -8,8 +8,8 @@ export function documentLinks(prompt) {
   if (prompt.startsWith(currentStart)) {
     prompt = prompt.slice(currentStart.length).split(/\r?\n(?:КОНЕЦ АКТУАЛЬНОГО ЗАПРОСА ПОЛЬЗОВАТЕЛЯ|ИСТОРИЯ ЗАДАЧИ|ПРЕДЫДУЩИЙ ОТВЕТ ИИ|Доработай тест-кейсы ниже|Текущие тест-кейсы:)/)[0];
   }
-  // The attached PDF already contains its source page. Do not download it again.
-  const request = prompt.split('ПРИЛОЖЕННЫЙ PDF:')[0];
+  // Attachments already contain their sources. Do not fetch links from their contents.
+  const request = prompt.split(/ПРИЛОЖЕННЫЙ (?:PDF|ДОКУМЕНТ):/)[0];
   return [...new Set((request.match(/https?:\/\/[^\s<>"'`]+/gi) || [])
     .map(value => value.replace(/[.,;:!?\])}]+$/g, '')))];
 }
