@@ -205,5 +205,18 @@
       "installers/standalone/package.mjs": "7be11770d9925cbfbe213c312c6a1436fb737005699da8b6aa6b30b1cbbf6d02"
     },
     "hash_format": "LF-normalized UTF-8 source bytes"
+  },
+  "extension_distribution_update": {
+    "extension_version": "1.4.4",
+    "source_commit": "4816507",
+    "source_repository": "mikhailhimei/TestRail-AI-Generator",
+    "integration": "A new automation generation starts with an empty case list. MCP download links open the latest release page. Large binary distributions are release assets only.",
+    "verification": "Production extension build and automation reset/settings tests passed. Ready ZIP CRC verified.",
+    "sha256": {
+      "src/components/AutotestGenerator.tsx": "4fc3c8fb13177e8c4a1b67a473cc1c87abcb703d565f670f74693704dfa17913",
+      "src/components/tabs/SettingsTab.tsx": "f6821827e4b0d3660df80e6e52290318b139b3508d4f5f0269bab3a6e8540824",
+      "src/components/tabs/InstructionTab.tsx": "93f28eca4e45c7fdcba71aee6c9d213f6e861ddb9881b2fa78fe45e0d282f24d"
+    },
+    "hash_format": "LF-normalized UTF-8 source bytes"
   }
 }
