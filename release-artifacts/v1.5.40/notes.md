@@ -13,8 +13,13 @@ python -m pip install "markitdown[docx,xlsx,xls,pptx]==0.1.10"
 
 На macOS/Linux используйте `python3`. Если пакет установлен в другом окружении, задайте `TESTRAIL_MARKITDOWN_PYTHON` с полным путём к Python перед запуском сервера. OCR и описание изображений не подключены.
 
-Скачайте `testrail-chat-setup.zip` и запустите установщик своей ОС либо используйте обновлённый `TestRail-MCP-with-Codex.cmd` для Windows x64. Обновите расширение из `testrail-chrome-extension.zip`. Перед заменой остановите прежний сервер, после установки переподключите MCP.
+В релизе два варианта установки:
 
-Готовый `TestRail-MCP-with-Codex.zip` содержит CMD, инструкцию и ZIP расширения. Встроенный Codex CLI и его лицензии сохранены. Отдельный архив Codex runtime не изменён и доступен в релизе v1.5.39.
+- `testrail-chat-setup.zip` — установщик MCP для Windows, macOS и Linux.
+- `TestRail-MCP-with-Codex.zip` — готовый MCP со встроенным полным Codex runtime 0.167.2 и инструкцией для Windows x64. Распакуйте и запустите CMD внутри. Нужен Node.js 22.12 или новее.
+
+Перед заменой остановите прежний сервер, после установки переподключите MCP. Для новых форматов документов нужно совместимое расширение Chrome версии 1.4.5 или новее; оно распространяется отдельно из репозитория TestRail-AI-Generator.
+
+Встроенный Codex CLI и его лицензии сохранены. Расширение Chrome, отдельный CMD и дублирующий архив Codex runtime в файлы релиза не включены.
 
 Verification: 99 MCP tests passed on Windows; packaged installer real MarkItDown HTTP conversion and runtime version, standalone CMD syntax, extension build, ZIP CRC and SHA-256 checks passed.

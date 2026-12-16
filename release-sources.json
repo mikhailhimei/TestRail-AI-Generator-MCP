@@ -14,7 +14,7 @@
   "chrome_extension": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "included": false,
-    "compatibility": "MarkItDown upload support requires extension 1.4.5 or newer. Extension ZIP is included in this release."
+    "compatibility": "MarkItDown upload support requires extension 1.4.5 or newer, distributed separately from mikhailhimei/TestRail-AI-Generator."
   },
   "verification": "99 MCP tests passed on Windows, including real Chrome approval and Windows process checks. Packaged installer health reports 1.5.40; real MarkItDown HTTP conversion, standalone CMD syntax, ZIP CRCs and SHA-256 checksums verified. Extension production build and document upload checks passed.",
   "runtime_source": {
@@ -224,5 +224,13 @@
     "integration": "Adds authenticated uploaded-document conversion through local Microsoft MarkItDown 0.1.10. Preserves MCP-specific source permissions, installer behavior and autotest recovery.",
     "limits": "10 MiB per document; 200000 output characters; 60-second subprocess deadline; one conversion at a time.",
     "python": "Optional Python 3.10+ with markitdown[docx,xlsx,xls,pptx]==0.1.10. Uploaded bytes only; third-party plugins disabled."
+  },
+  "distribution": {
+    "assets": [
+      "testrail-chat-setup.zip",
+      "TestRail-MCP-with-Codex.zip",
+      "SHA256SUMS.txt"
+    ],
+    "portable_contents": "MCP CMD with complete embedded Codex runtime and README; no Chrome extension or separate runtime asset."
   }
 }
