@@ -10,7 +10,7 @@ const caseData = { caseIdNumeric: '123', title: 'Scenario', type: 'Functional', 
 const request = projectPath => ({ projectPath, pageUrl: '', mocks: '', description: '', cases: [caseData] });
 const tick = () => new Promise(resolve => setImmediate(resolve));
 
-test('autotests have a one-hour deadline and remain cancellable and resumable after restart', async t => {
+test('autotests have no deadline and remain cancellable and resumable after restart', async t => {
   const directory = await mkdtemp(path.join(tmpdir(), 'autotest-persistence-'));
   const storagePath = path.join(directory, 'state', 'jobs.json');
   await mkdir(path.join(directory, '.git'));
@@ -24,15 +24,8 @@ test('autotests have a one-hour deadline and remain cancellable and resumable af
     const timer = t.mock.method(globalThis, 'setTimeout');
     const job = await jobs.start(request(directory), 'gemini-mcp');
     await tick();
-    assert.equal(timer.mock.callCount(), 1);
-    assert.equal(timer.mock.calls[0].arguments[1], 3_600_000);
-    timer.mock.calls[0].arguments[0]();
-    await tick();
-    assert.equal(jobs.get(job.id).state, 'cancelled');
-    assert.match(jobs.get(job.id).events.at(-1).text, /60/);
+    assert.equal(timer.mock.callCount(), 0, 'autotest execution must not schedule an automatic stop');
     timer.mock.restore();
-    jobs.continue(job.id);
-    await tick();
     assert.equal(jobs.get(job.id).state, 'running');
     jobs.cancel(job.id);
     await tick();

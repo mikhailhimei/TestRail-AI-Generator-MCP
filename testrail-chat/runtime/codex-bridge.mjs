@@ -52,7 +52,13 @@ export function sourcePaths(prompt) {
   // Require a boundary so URLs and application routes are not filesystem paths.
   const root = String.raw`(?:[A-Za-z]:[\\/]|\\\\[^\\\s]+\\|/(?:home|Users|workspace|srv|mnt|opt|tmp)/)`;
   const pattern = new RegExp('(?:^|[\\s=(:])(?:"(' + root + '[^"\\r\\n]+)"|\'(' + root + '[^\'\\r\\n]+)\'|`(' + root + '[^`\\r\\n]+)`|(' + root + '[^\\s"\'`<>),;]+))', 'g');
-  return [...new Set([...prompt.matchAll(pattern)].map(match => match.slice(1).find(Boolean)))];
+  return [...new Set([...prompt.matchAll(pattern)].map(match => {
+    const quoted = match[1] || match[2] || match[3];
+    if (quoted) return quoted;
+    // Sentence punctuation is not part of an unquoted path. Preserve explicit
+    // current/parent directory segments and literal names enclosed in quotes.
+    return /[\\/]\.{1,2}$/.test(match[4]) ? match[4] : match[4].replace(/[.!?…:\]}]+$/u, '');
+  }))];
 }
 
 export function extractSourcePaths(prompt) {

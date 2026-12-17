@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { runCodex, checkSourcePaths, extractSourcePaths, sourceWorkingDirectory, codexGenerationArgs } from '../testrail-chat/runtime/codex-bridge.mjs';
+import { runCodex, checkSourcePaths, sourcePaths, extractSourcePaths, sourceWorkingDirectory, codexGenerationArgs } from '../testrail-chat/runtime/codex-bridge.mjs';
 
 test('requirements paths are checked on the server before starting generation', async () => {
   const missing = '/home/testrail-source-fixture-not-present/project';
@@ -107,5 +107,32 @@ test('CLI cancellation preserves AbortError and a missing executable reports the
   } finally {
     if (saved === undefined) delete process.env.CODEX_BIN; else process.env.CODEX_BIN = saved;
     await rm(dir, { recursive: true, force: true });
+  }
+});
+
+
+test('sentence punctuation is excluded from unquoted source paths', async () => {
+  const review = String.raw`Ранее: исходники D:\Shared\ui\ui.
+Проверь папку "D:\Shared\ui\ui"
+1. поменяй текст на Активировать подарочный сертификат
+2. поправь адрес в маршрутизации
+3. флаг указывать не надо`;
+  assert.deepEqual(extractSourcePaths(review), [String.raw`D:\Shared\ui\ui`]);
+  for (const suffix of ['.', '...', '!', '?', '\u2026', ':', ']', '}']) {
+    assert.deepEqual(sourcePaths(String.raw`Read D:\Shared\ui\ui` + suffix), [String.raw`D:\Shared\ui\ui`]);
+    assert.deepEqual(sourcePaths('/home/project/package.json' + suffix), ['/home/project/package.json']);
+  }
+  assert.deepEqual(sourcePaths(String.raw`Read \\server\share\ui.`), [String.raw`\\server\share\ui`]);
+  assert.deepEqual(sourcePaths('Read "D:/folder/project." and `/home/project/name!`'), ['D:/folder/project.', '/home/project/name!']);
+  assert.deepEqual(sourcePaths('Read /home/project/. /home/project/.. /home/project/.config'),
+    ['/home/project/.', '/home/project/..', '/home/project/.config']);
+  assert.deepEqual(sourcePaths('Read /home/project and /home/project.'), ['/home/project']);
+  const directory = await mkdtemp(path.join(tmpdir(), 'testrail-source-punctuation-'));
+  try {
+    const source = path.join(directory, 'package.json');
+    await writeFile(source, '{}');
+    assert.deepEqual(await checkSourcePaths(`Read ${source}.`, true), [source]);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
   }
 });

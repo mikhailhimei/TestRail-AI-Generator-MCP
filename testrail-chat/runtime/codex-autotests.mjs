@@ -139,7 +139,7 @@ function runAutotest(request, signal, report, command) {
     model: request.model, signal, report });
 }
 
-export function createAutotestJobs({ command, execute = runAutotest, storagePath, timeoutMs = 3_600_000 } = {}) {
+export function createAutotestJobs({ command, execute = runAutotest, storagePath } = {}) {
   const jobs = new Map();
   let reserving = false;
   const active = () => reserving || [...jobs.values()].some(job => job.state === 'running');
@@ -181,14 +181,13 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
     job.finishedAt = undefined;
     if (continuation) job.report('Продолжение работы над автотестами.');
     save();
-    const timer = setTimeout(() => controller.abort(Error('Превышено время выполнения (60 минут).')), timeoutMs);
     Promise.resolve().then(() => execute({ ...job.request, continuation }, controller.signal, job.report, command)).then(() => {
       job.state = controller.signal.aborted ? 'cancelled' : 'completed';
       job.report(job.state === 'completed' ? `${job.label} завершил работу. Проверьте изменения в VS Code и отчёт выше.` : 'Выполнение остановлено.');
     }, error => {
       job.state = controller.signal.aborted ? 'cancelled' : 'failed';
       job.report(controller.signal.aborted ? controller.signal.reason?.message || 'Выполнение остановлено.' : error.message);
-    }).finally(() => { clearTimeout(timer); job.finishedAt = new Date().toISOString(); save(); });
+    }).finally(() => { job.finishedAt = new Date().toISOString(); save(); });
   };
   return {
     get busy() { return active(); },

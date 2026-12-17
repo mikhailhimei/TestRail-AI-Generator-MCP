@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.40",
+  "release": "v1.5.41",
   "autotest_mock_files_update": {
     "base_release": "v1.5.37",
     "integration": "Adds optional validated JSON mock files to autotest requests, agent prompts and persisted recovery context. Advertises autotestMockFiles support; retains all existing MCP-specific source reading, Chrome documents, deadlines and installer behavior.",
@@ -16,7 +16,7 @@
     "included": false,
     "compatibility": "MarkItDown upload support requires extension 1.4.5 or newer, distributed separately from mikhailhimei/TestRail-AI-Generator."
   },
-  "verification": "99 MCP tests passed on Windows, including real Chrome approval and Windows process checks. Packaged installer health reports 1.5.40; real MarkItDown HTTP conversion, standalone CMD syntax, ZIP CRCs and SHA-256 checksums verified. Extension production build and document upload checks passed.",
+  "verification": "100 MCP tests passed on Windows. Installer ZIP matches runtime source; packaged health reports 1.5.41; real MarkItDown HTTP conversion, existing Windows project source check, bundled CMD parser regression and JavaScript syntax, both ZIP CRCs and SHA-256 checksums verified.",
   "runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
@@ -232,5 +232,22 @@
       "SHA256SUMS.txt"
     ],
     "portable_contents": "MCP CMD with complete embedded Codex runtime and README; no Chrome extension or separate runtime asset."
+  },
+  "source_path_and_autotest_fixes": {
+    "base_release": "v1.5.40",
+    "integration": "Ignore sentence punctuation after unquoted source paths, preserve quoted literal names and parent-directory segments, deduplicate quoted and punctuated paths in review history. Remove automatic 60-minute autotest stop while retaining cancellation, persistence and continuation. Preserve MarkItDown and full embedded Codex runtime.",
+    "files": [
+      "testrail-chat/runtime/codex-bridge.mjs",
+      "testrail-chat/runtime/codex-autotests.mjs",
+      "tests/source-reading.test.mjs",
+      "tests/autotest-recovery.test.mjs"
+    ],
+    "sha256": {
+      "testrail-chat/runtime/codex-bridge.mjs": "8da5d43099560c48a92125aa70e8b4981df9c5c9a4938df4b4c26716d3e6db11",
+      "testrail-chat/runtime/codex-autotests.mjs": "aa9fe5b0aa044ec0bde64e1ce12bba54d50c0b864241219520cc7e81e9e859d9",
+      "tests/source-reading.test.mjs": "cff1f66349562b1c7fd651f4a971fac67bc650e6a21cb452ab008a2ec6a8d914",
+      "tests/autotest-recovery.test.mjs": "b7d4b7638b723be9b3fbaaa940ecae616e171f73b3a4f0b1de5da0c947a4fcfc"
+    },
+    "hash_format": "LF-normalized UTF-8 source bytes"
   }
 }
