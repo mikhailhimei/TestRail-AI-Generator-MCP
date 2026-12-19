@@ -1,0 +1,34 @@
+name: Package MCP 1.5.43
+on:
+  push:
+    branches: [codex/package-mcp-1543]
+permissions:
+  contents: write
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cbb10dc41d8f2781750ddff46aba4f9838bd6184
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          npm install --no-save --ignore-scripts rolldown@1.2.6 fflate@0.8.3
+          python3 installers/package.py release-dist --setup-only
+          curl -fsSL https://github.com/mikhailhimei/TestRail-AI-Generator-MCP/releases/download/v1.5.42/TestRail-MCP-with-Codex.zip -o old.zip
+          echo 'a1c5c7c8ea26a2bfd992c1a179349e71b48a4c8b57f7435d9be03df5ff5bccfb  old.zip' | sha256sum -c -
+          unzip old.zip TestRail-MCP-with-Codex.cmd
+          node installers/standalone/package.mjs TestRail-MCP-with-Codex.cmd
+          zip -qj -1 release-dist/TestRail-MCP-with-Codex.zip TestRail-MCP-with-Codex.cmd installers/standalone/README.md
+          cd release-dist
+          for z in *.zip; do unzip -tq "$z"; done
+          sha256sum *.zip | tee SHA256SUMS.txt
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh release view v1.5.43 --json isDraft --jq .isDraft)" = true
+          gh release upload v1.5.43 --clobber release-dist/*
