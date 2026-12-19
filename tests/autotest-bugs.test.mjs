@@ -58,3 +58,16 @@ test('legacy requests with no bug settings still receive final answers',async()=
   assert.deepEqual(jobs.get(job.id).answers,[{turn:0,text:'Проверены 3 кейса'}]);
   assert.deepEqual(jobs.get(job.id).bugs,[]);
 });
+
+test('tag runs without selected cases retain diagnostic rules and unlinked bug drafts in all modes',()=>{
+  for (const commandMode of ['test-cases','combined','actual']) {
+    const job=validateAutotestRequest({...request,cases:[],commandMode,description:'Прогони @Critical и проверь на баги'});
+    const prompt=autotestPrompt(job);
+    assert.match(prompt,/Прогони @Critical/);
+    assert.match(prompt,/Не создавай, не изменяй и не удаляй тесты/);
+    assert.match(prompt,/Не запускай весь набор/);
+    assert.match(prompt,/Для запуска и анализа пропусти этот раздел/);
+    assert.match(prompt,/пустой массив caseIds/);
+    assert.deepEqual(parseBugDrafts(answer,job)[0].caseIds,[]);
+  }
+});

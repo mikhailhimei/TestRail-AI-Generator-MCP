@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.42",
+  "release": "v1.5.43",
   "autotest_mock_files_update": {
     "base_release": "v1.5.37",
     "integration": "Adds optional validated JSON mock files to autotest requests, agent prompts and persisted recovery context. Advertises autotestMockFiles support; retains all existing MCP-specific source reading, Chrome documents, deadlines and installer behavior.",
@@ -16,7 +16,7 @@
     "included": false,
     "compatibility": "MarkItDown upload support requires extension 1.4.5 or newer, distributed separately from mikhailhimei/TestRail-AI-Generator."
   },
-  "verification": "Linux, Node 24.22.3. 102 tests passed, 2 platform tests skipped. Unified setup ZIP verified for CRC, runtime source parity and absence of the Chrome extension.",
+  "verification": "Linux, Node 24. 103 tests passed, 2 skipped. Prompt tests cover three modes and draft bugs without case IDs.",
   "runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
@@ -262,5 +262,9 @@
       "tests/autotest-bugs.test.mjs": "eec297f4ddd4b1c3053ede1364695a885fa1514042cdd6e91260c90982020ddc",
       "tests/generation-clarification.test.mjs": "f5b4c6d3aa83ebd445d147c28e06f0a6c23e87d8e7c134a192c1064e9d9cc986"
     }
+  },
+  "autotest_intent": {
+    "base_release": "v1.5.42",
+    "integration": "Use description and latest follow-up to distinguish runs and diagnosis from test changes. Prompt instructions only."
   }
 }
