@@ -50,3 +50,8 @@ await writeFile(process.argv[process.argv.indexOf('--output-last-message')+1],JS
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('case responses preserve configured TestRail field values',()=>{
+  const result = {cases:[{title:'Проверка',railValues:{custom_team:'2',custom_note:'','custom_areas[]':['1','4']}}]};
+  assert.deepEqual(JSON.parse(normalizeGenerationResponse(JSON.stringify(result))),result);
+});

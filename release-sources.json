@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.41",
+  "release": "v1.5.42",
   "autotest_mock_files_update": {
     "base_release": "v1.5.37",
     "integration": "Adds optional validated JSON mock files to autotest requests, agent prompts and persisted recovery context. Advertises autotestMockFiles support; retains all existing MCP-specific source reading, Chrome documents, deadlines and installer behavior.",
@@ -16,7 +16,7 @@
     "included": false,
     "compatibility": "MarkItDown upload support requires extension 1.4.5 or newer, distributed separately from mikhailhimei/TestRail-AI-Generator."
   },
-  "verification": "100 MCP tests passed on Windows. Installer ZIP matches runtime source; packaged health reports 1.5.41; real MarkItDown HTTP conversion, existing Windows project source check, bundled CMD parser regression and JavaScript syntax, both ZIP CRCs and SHA-256 checksums verified.",
+  "verification": "Linux, Node 24.22.3. 102 tests passed, 2 platform tests skipped. Unified setup ZIP verified for CRC, runtime source parity and absence of the Chrome extension.",
   "runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
@@ -249,5 +249,18 @@
       "tests/autotest-recovery.test.mjs": "b7d4b7638b723be9b3fbaaa940ecae616e171f73b3a4f0b1de5da0c947a4fcfc"
     },
     "hash_format": "LF-normalized UTF-8 source bytes"
+  },
+  "autotest_answers_and_bugs": {
+    "base_release": "v1.5.41",
+    "integration": "Persist final answers and optional bug drafts across follow-ups. Keep project-specific MCP source handling and cancellation. TestRail field configuration belongs to the extension.",
+    "sha256": {
+      "testrail-chat/runtime/codex-autotests.mjs": "a72825e62a0beeab077a96f02686d44ffa7c2fe37abed5d1de02e2bed84fa52f",
+      "testrail-chat/runtime/codex-bridge.mjs": "a100227386ffe7e58b80f8a86a439ca16bfb423c0798f8a1be18fbdb16b003c7",
+      "testrail-chat/runtime/local-agents.mjs": "f31a6103fd776563dabfbbe7ac48861f4b51cb1ba341e7755621e375d30817b1",
+      "testrail-chat/runtime/bridge-update.mjs": "a192fbf04e9bb567178f53f94426a370e3704b9317a336f9e41787dc15439033",
+      "testrail-chat/plugin.json": "327ac71287577c8eea20bb57b0c6e6d75d4ad1930f55aa0c75a3081a323c5a7a",
+      "tests/autotest-bugs.test.mjs": "eec297f4ddd4b1c3053ede1364695a885fa1514042cdd6e91260c90982020ddc",
+      "tests/generation-clarification.test.mjs": "f5b4c6d3aa83ebd445d147c28e06f0a6c23e87d8e7c134a192c1064e9d9cc986"
+    }
   }
 }

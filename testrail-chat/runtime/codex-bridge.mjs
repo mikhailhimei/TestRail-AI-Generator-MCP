@@ -339,7 +339,7 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
     }
     const health = /^\/health(?:\/(gemini-mcp|copilot-mcp))?$/.exec(req.url);
     if (req.method === 'GET' && health) return reply(200, { status: 'ok', runtimeVersion: BRIDGE_RUNTIME_VERSION, busy: busy || autotests.busy,
-      model: activeAgent === (health[1] || 'codex') ? activeModel : null, autotestCaseActions: true, browserDocumentsSupported: true, autotestCaseContinuation: true, autotestMockFiles: true, autotestMockContinuation: true });
+      model: activeAgent === (health[1] || 'codex') ? activeModel : null, autotestCaseActions: true, browserDocumentsSupported: true, autotestCaseContinuation: true, autotestMockFiles: true, autotestMockContinuation: true, autotestAnswers: true, autotestBugDrafts: true });
     if (req.url?.startsWith('/autotests/')) {
       if (req.method !== 'POST') return reply(405, { error: 'Ожидается POST' });
       if (!origin) return reply(403, { error: 'Запуск АТ доступен только из расширения Chrome' });
@@ -370,12 +370,12 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
         }
         if (continuing && !autotests.get(data.id) && data.recovery) {
           return reply(200, await autotests.recover(data.id, data.recovery,
-            req.url === '/autotests/follow-up' ? data.message ?? '' : undefined, data.cases, data.mockFiles));
+            req.url === '/autotests/follow-up' ? data.message ?? '' : undefined, data.cases, data.mockFiles, data.bugConfig));
         }
         const job = req.url === '/autotests/status' ? autotests.get(data.id)
           : req.url === '/autotests/cancel' ? autotests.cancel(data.id)
-            : req.url === '/autotests/continue' ? autotests.continue(data.id, undefined, data.cases, data.mockFiles)
-            : req.url === '/autotests/follow-up' ? autotests.continue(data.id, data.message ?? '', data.cases, data.mockFiles) : null;
+            : req.url === '/autotests/continue' ? autotests.continue(data.id, undefined, data.cases, data.mockFiles, data.bugConfig)
+            : req.url === '/autotests/follow-up' ? autotests.continue(data.id, data.message ?? '', data.cases, data.mockFiles, data.bugConfig) : null;
         return job ? reply(200, job) : reply(404, { error: 'Задача не найдена. Возможно, сервер был перезапущен.' });
       } catch (error) { return reply(400, { error: error instanceof Error ? error.message : 'Ошибка запуска АТ' }); }
     }

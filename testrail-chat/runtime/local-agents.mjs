@@ -148,6 +148,7 @@ export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachm
         if (step.step_type === 'agent_response' && typeof step.text_delta === 'string') streamed += step.text_delta;
         if (step.step_type === 'tool') {
           flush();
+          if (editing) text = '';
           report?.(`Инструмент: ${step.tool_name || step.tool_info?.name || ''}`);
         }
       }
@@ -172,6 +173,8 @@ export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachm
     }
     if (event.type === 'tool_use' || event.type === 'tool.execution_start') {
       flush();
+      // A message preceding a tool call cannot be the final answer.
+      if (editing) text = '';
       const name = event.tool_name || data.toolName || '';
       const params = event.parameters || data.arguments || {};
       const detail = params.command || params.file_path || params.path || '';
