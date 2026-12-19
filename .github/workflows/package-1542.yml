@@ -17,7 +17,7 @@ jobs:
         with:
           node-version: '24'
       - run: |
-          npm install --no-save --ignore-scripts rolldown@1.2.6
+          npm install --no-save --ignore-scripts rolldown@1.2.6 fflate@0.8.3
           python3 installers/package.py release-dist --setup-only
           curl -fsSL https://github.com/mikhailhimei/TestRail-AI-Generator-MCP/releases/download/v1.5.41/TestRail-MCP-with-Codex.zip -o old.zip
           echo '765226d3e8b59558ff4562f1a6a477f337ddef0c992c9cd881bce93f22ab4439  old.zip' | sha256sum -c -
@@ -31,4 +31,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(gh release view v1.5.42 --json isDraft --jq .isDraft)" = true
-          gh release upload v1.5.42 release-dist/*
+          gh release upload v1.5.42 --clobber release-dist/*
