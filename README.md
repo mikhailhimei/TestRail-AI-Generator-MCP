@@ -1,4 +1,12 @@
-# TestRail AI Generator для Codex, Antigravity и Copilot
+# TestRail AI Generator для Codex, Antigravity, Copilot и Qwen
+
+## MCP 1.5.46 — готовая сборка с Qwen Code для Windows
+
+Распакуйте TestRail-MCP-with-Qwen.zip, остановите прежний сервер и запустите TestRail-MCP-with-Qwen.cmd. В расширении выберите Qwen MCP. Для запуска чата выполните в другом окне PowerShell `.\TestRail-MCP-with-Qwen.cmd --chat`. Настройте провайдера через `/auth`. Задания Qwen принимает из чата.
+
+В комплекте Qwen Code 0.30.8. Глобальная установка CLI не требуется. Нужен Node.js 22.12 или новее. Расширение Chrome устанавливается отдельно.
+
+Архивы Codex, Copilot и универсальный установщик также содержат MCP 1.5.46.
 
 ## MCP 1.5.45 — готовая сборка с GitHub Copilot
 
@@ -7,7 +15,7 @@
 - testrail-chat-setup.zip подходит для обычной установки с выбором агента.
 
 Для запуска нужен Node.js 22.12 или новее. Расширение Chrome устанавливается отдельно.
-Для сборки следующей версии обновите версии плагина и сервера, добавьте release-artifacts/vX.Y.Z/notes.md и отправьте тег vX.Y.Z. GitHub Actions проверит оба CLI на Windows и загрузит три архива и SHA256SUMS.txt в черновик релиза. Публикация остаётся ручной.
+Для сборки следующей версии обновите версии плагина и сервера, добавьте release-artifacts/vX.Y.Z/notes.md и отправьте тег vX.Y.Z. GitHub Actions проверит оба CLI на Windows и загрузит четыре архива и SHA256SUMS.txt в черновик релиза. Публикация остаётся ручной.
 
 
 ## MCP 1.5.44 — поля Jira в черновиках багов
