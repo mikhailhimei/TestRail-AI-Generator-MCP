@@ -14,10 +14,18 @@ async function main() {
 	const port = Number(process.env.CODEX_BRIDGE_PORT || 3210);
 	if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Invalid CODEX_BRIDGE_PORT");
 	const root = bridgeStateRoot();
-	const codex = await prepareEmbeddedCodex(EMBEDDED_CODEX, root);
-	if (process.argv.includes("--codex-version")) {
-		if (!codex) throw Error("This file does not include Codex.");
-		const { stdout } = await node_util.promisify(node_child_process.execFile)(codex, ["--version"], {
+	const copilot = EMBEDDED_CODEX === null;
+	const cli = copilot
+		? node_path.join(node_path.dirname(process.argv[1]), 'copilot.exe')
+		: await prepareEmbeddedCodex(EMBEDDED_CODEX, root);
+	if (copilot) {
+		await node_fs_promises.access(cli);
+		process.env.COPILOT_BIN = cli;
+		process.env.PATH = node_path.dirname(cli) + node_path.delimiter + process.env.PATH;
+	}
+	if (process.argv.includes(copilot ? "--copilot-version" : "--codex-version")) {
+		if (!cli) throw Error("Missing bundled CLI.");
+		const { stdout } = await node_util.promisify(node_child_process.execFile)(cli, ["--version"], {
 			windowsHide: true,
 			timeout: 15e3
 		});
@@ -40,6 +48,7 @@ async function main() {
 			signal: AbortSignal.timeout(2e3)
 		});
 		if (!response.ok || (await response.json()).status !== "ok") throw Error("Port is occupied by another server or connection key.");
+		if (copilot && !stdio) throw Error("Stop the existing TestRail MCP before launching the Copilot bundle.");
 		running = true;
 	} catch (error) {
 		if (error.cause?.code !== "ECONNREFUSED") throw error;

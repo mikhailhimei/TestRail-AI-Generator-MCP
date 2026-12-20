@@ -6,6 +6,7 @@ import { rolldown } from 'rolldown';
 
 // Keep the bundled, licensed Codex archive while rebuilding the MCP from source.
 const target = pathToFileURL(path.resolve(process.argv[2] || 'TestRail-MCP-with-Codex.cmd'));
+const copilot = process.argv.includes("--copilot");
 const previous = await readFile(target);
 const marker = Buffer.from('\n// TESTRAIL_ASSETS\n');
 const boundary = previous.indexOf(marker);
@@ -57,7 +58,7 @@ const bundle = await rolldown({
 let code;
 try {
   const result = await bundle.generate({ format: 'cjs', banner:
-    `const EMBEDDED_CODEX = ${JSON.stringify(metadata, null, 2)};\n` +
+    `const EMBEDDED_CODEX = ${JSON.stringify(copilot ? null : metadata, null, 2)};\n` +
     `const EMBEDDED_LOGIN_FILES = ${JSON.stringify(loginSources)};\n` +
     `const EMBEDDED_LOGIN_HASH = ${JSON.stringify(loginHash)};`,
   });
@@ -68,6 +69,12 @@ const header = source.slice(0, source.indexOf('// TESTRAIL_MCP_CODE\r\n') + '// 
 if (!header.startsWith('@echo off') || !header.endsWith('// TESTRAIL_MCP_CODE\r\n')) throw Error('Invalid CMD launcher');
 const prefix = Buffer.from(header + code + '\n');
 if (prefix.length + marker.length > 1048576) throw Error('MCP code exceeds the CMD launcher read limit');
+if (copilot) {
+  const output = new URL('./TestRail-MCP-with-Copilot.cmd', target);
+  await writeFile(output, Buffer.concat([prefix, marker]));
+  console.log('Created', fileURLToPath(output));
+  process.exit(0);
+}
 const temporary = pathToFileURL(fileURLToPath(target) + '.tmp');
 await writeFile(temporary, Buffer.concat([prefix, marker, archive]));
 for (let attempt = 0; ; attempt++) {
