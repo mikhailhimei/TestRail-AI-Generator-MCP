@@ -1,5 +1,5 @@
 {
-  "release": "v1.5.46",
+  "release": "v1.5.47",
   "autotest_mock_files_update": {
     "base_release": "v1.5.37",
     "integration": "Adds optional validated JSON mock files to autotest requests, agent prompts and persisted recovery context. Advertises autotestMockFiles support; retains all existing MCP-specific source reading, Chrome documents, deadlines and installer behavior.",

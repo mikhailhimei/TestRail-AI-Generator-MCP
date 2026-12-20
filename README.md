@@ -1,5 +1,13 @@
 # TestRail AI Generator для Codex, Antigravity, Copilot и Qwen
 
+## MCP 1.5.47 — Ollama в меню установки
+
+В testrail-chat-setup.zip выберите пункт 5 для подключения Ollama. После установки MCP проверит доступность моделей. В архиве есть инструкция OLLAMA.md для Linux-сервера и Windows-ПК.
+
+Нужна [сборка расширения с Ollama MCP](https://github.com/mikhailhimei/TestRail-AI-Generator/raw/refs/heads/codex/ollama-mcp/dist.zip). Поддержка локальных моделей экспериментальная. Существующие пункты 1–4 сохранены.
+
+Подробная [инструкция по подключению Ollama](installers/menu/OLLAMA.md).
+
 ## MCP 1.5.46 — готовая сборка с Qwen Code для Windows
 
 Распакуйте TestRail-MCP-with-Qwen.zip, остановите прежний сервер и запустите TestRail-MCP-with-Qwen.cmd. В расширении выберите Qwen MCP. Для запуска чата выполните в другом окне PowerShell `.\TestRail-MCP-with-Qwen.cmd --chat`. Настройте провайдера через `/auth`. Задания Qwen принимает из чата.
@@ -113,7 +121,7 @@ python -m pip install "markitdown[docx,xlsx,xls,pptx]==0.1.10"
 
 Скачайте [`testrail-chat-setup.zip`](https://github.com/mikhailhimei/TestRail-AI-Generator-MCP/releases/latest/download/testrail-chat-setup.zip), распакуйте его и откройте папку `testrail-chat`. Запустите `Install Windows.cmd` в Windows, `Install macOS.command` в macOS или `sh "Install Linux.sh"` в Linux. Меню также можно открыть командой `node setup.mjs`. Требуется Node.js 22.12 или новее.
 
-Введите **1** для Codex, **2** для Antigravity CLI, **3** для GitHub Copilot, **4** для Qwen и DeepSeek или **0** для выхода. Для Codex установщик установит плагин. Для Gemini и Copilot он проверит или установит выбранный CLI, скопирует сервер в папку данных пользователя и зарегистрирует его в настройках клиента. Пункт Copilot настраивает общий пользовательский MCP для Copilot CLI и актуального чата Copilot в VS Code. Откройте новую сессию, войдите в аккаунт при необходимости и подтвердите подключение в панели Chrome. Расширение Chrome устанавливается отдельно. Инструкция доступна в [репозитории расширения](https://github.com/mikhailhimei/TestRail-AI-Generator).
+Введите **1** для Codex, **2** для Antigravity CLI, **3** для GitHub Copilot, **4** для Qwen и DeepSeek, **5** для Ollama или **0** для выхода. Для Codex установщик установит плагин. Для Gemini и Copilot он проверит или установит выбранный CLI, скопирует сервер в папку данных пользователя и зарегистрирует его в настройках клиента. Пункт Copilot настраивает общий пользовательский MCP для Copilot CLI и актуального чата Copilot в VS Code. Откройте новую сессию, войдите в аккаунт при необходимости и подтвердите подключение в панели Chrome. Расширение Chrome устанавливается отдельно. Инструкция доступна в [репозитории расширения](https://github.com/mikhailhimei/TestRail-AI-Generator).
 
 ## Авторизация из расширения Chrome
 

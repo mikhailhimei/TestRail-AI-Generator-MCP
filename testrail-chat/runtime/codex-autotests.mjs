@@ -1,3 +1,4 @@
+import { runOllamaTests, localModel, ossFlags, ossEnv } from './ollama.mjs';
 import { localAgentLabel, redactCliOutput, runJsonCli, runLocalAgent } from './local-agents.mjs';
 import { tmpdir } from 'node:os';
 import { removeTemporaryWorkspace } from './temp-workspace.mjs';
@@ -93,6 +94,7 @@ export function validateAutotestRequest(data) {
   }
   const request = { pageUrl: page?.href || '', commandMode,
     projectPath: data.projectPath.trim(), description: data.description?.trim() || '', mocks: data.mocks.trim(), model: data.model?.trim() || '', cases };
+  if (data.bugModel !== undefined) request.bugModel = localModel(data.bugModel);
   if (data.bugConfig) request.bugConfig = bugConfig(data.bugConfig);
   if (JSON.stringify(request).length > 500000) throw Error('Выбранные ТК слишком большие. Запустите меньшую группу.');
   if (mockFiles !== undefined) request.mockFiles = mockFiles;
@@ -167,16 +169,21 @@ function withAdditionalCases(request, cases) {
   return { ...request, ...validateAutotestRequest({ ...request, cases: [...merged.values()] }) };
 }
 
-export async function runAutotestCodex(request, signal, report, command) {
+export async function runAutotestCodex(request, signal, report, command, readOnly=false, evidence='') {
   signal.throwIfAborted();
-  const args = ['--ask-for-approval', 'never', 'exec', '--sandbox', 'workspace-write',
-    '--config', 'sandbox_workspace_write.network_access=true', '--json', '--color', 'never'];
+  const args = ['--ask-for-approval', 'never', 'exec', '--sandbox', readOnly?'read-only':'workspace-write'];
+  const local=request.agent==='ollama-mcp';
+  if (local) {
+    args.push(...ossFlags);
+    if (process.platform==='win32') args.push('-c','windows.sandbox="elevated"');
+  } else args.push('--config','sandbox_workspace_write.network_access=true');
+  args.push('--json','--color','never');
   if (request.model) args.push('--model', request.model);
   const directory = await mkdtemp(path.join(tmpdir(), 'testrail-answer-'));
   const answerPath = path.join(directory, 'answer.txt');
   args.push('--output-last-message', answerPath, '-');
   try {
-    await runJsonCli({ command, args, cwd: request.projectPath, prompt: autotestPrompt(request),
+    await runJsonCli({ command, args, env:local ? ossEnv() : undefined, cwd: request.projectPath, prompt: autotestPrompt(request)+evidence,
       signal, label: 'Codex', onEvent(data) {
         if (data.type === 'thread.started') report('Codex подключён. Изучение проекта…');
         const item = data.item;
@@ -201,6 +208,8 @@ export async function runAutotestCodex(request, signal, report, command) {
 }
 
 function runAutotest(request, signal, report, command) {
+  if (request.agent==='ollama-mcp') return runOllamaTests(request,signal,report,
+    (task,readOnly,evidence)=>runAutotestCodex(task,signal,report,command,readOnly,evidence));
   if (!request.agent || request.agent === 'codex') return runAutotestCodex(request, signal, report, command);
   return runLocalAgent({ agent: request.agent, cwd: request.projectPath, prompt: autotestPrompt(request),
     model: request.model, signal, report });
@@ -284,6 +293,7 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
       reserving = true;
       try {
         const request = { ...validateAutotestRequest(data), agent };
+        if (agent==='ollama-mcp') localModel(request.model);
         if (recovery) {
           const followUps = data.followUps ?? [];
           if (!Array.isArray(followUps) || followUps.some(message => typeof message !== 'string' ||
@@ -311,16 +321,16 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
       } finally { reserving = false; }
     },
     get(id) { const job = jobs.get(id); return job ? snapshot(job) : null; },
-    async recover(id, request, message, cases, mockFiles, settings) {
-      if (!request || !['codex', 'gemini-mcp', 'copilot-mcp'].includes(request.agent)) {
+    async recover(id, request, message, cases, mockFiles, settings, model, bugModel) {
+      if (!request || !['codex', 'gemini-mcp', 'copilot-mcp','ollama-mcp'].includes(request.agent)) {
         throw Error('Не удалось восстановить контекст задачи. Начните новую задачу.');
       }
       if (message !== undefined && (typeof message !== 'string' || !message.trim() || message.length > 4000 || message.includes('\0'))) {
         throw Error('Введите уточнение длиной до 4000 символов.');
       }
-      return this.start({ ...withAdditionalMocks(withAdditionalCases(request, cases), mockFiles), bugConfig: settings ?? request.bugConfig, followUps: [...(request.followUps || []), ...(message === undefined ? [] : [message.trim()])] }, request.agent, { id });
+      return this.start({ ...withAdditionalMocks(withAdditionalCases(request, cases), mockFiles), model:model??request.model, bugModel:bugModel??request.bugModel, bugConfig: settings ?? request.bugConfig, followUps: [...(request.followUps || []), ...(message === undefined ? [] : [message.trim()])] }, request.agent, { id });
     },
-    continue(id, message, cases, mockFiles, settings) {
+    continue(id, message, cases, mockFiles, settings, model, bugModel) {
       const job = jobs.get(id);
       if (!job) return null;
       if (active()) throw Error('Генерация АТ уже выполняется.');
@@ -335,6 +345,9 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
         if (followUps.join('').length > 20000) throw Error('Лимит уточнений достигнут. Начните новую задачу.');
         request = { ...request, followUps };
       }
+      if (bugModel!==undefined && request.agent!=='ollama-mcp') throw Error('Начните новую задачу для Ollama MCP.');
+      if (request.agent==='ollama-mcp') request={...request,model:localModel(model??request.model),
+        bugModel:localModel(bugModel??request.bugModel??request.model)};
       if (settings) request.bugConfig = bugConfig(settings);
       job.request = request;
       job.caseIds = request.cases.map(item => item.caseIdNumeric);

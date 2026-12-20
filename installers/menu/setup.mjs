@@ -8,7 +8,7 @@ import { installStandaloneService } from './runtime/codex-service.mjs';
 import { agentCommand } from './runtime/local-agents.mjs';
 import { registerCopilotMcp } from './register-mcp.mjs';
 
-const providers = ['codex', 'gemini', 'copilot', 'qwen'];
+const providers = ['codex', 'gemini', 'copilot', 'qwen', 'ollama'];
 const input = createInterface({
   input: process.stdin,
   output: process.stdout,
@@ -16,19 +16,19 @@ const input = createInterface({
 });
 
 console.log('TestRail AI Generator');
-console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n0. Выход');
-input.setPrompt('Выберите клиента [0–4]: ');
+console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n5. Ollama MCP (локально или Linux через SSH)\n0. Выход');
+input.setPrompt('Выберите клиента [0–5]: ');
 input.prompt();
 
 let provider;
 for await (const line of input) {
   const choice = line.trim();
   if (choice === '0') break;
-  if (/^[1-4]$/.test(choice)) {
+  if (/^[1-5]$/.test(choice)) {
     provider = providers[Number(choice) - 1];
     break;
   }
-  console.log('Введите 1, 2, 3, 4 или 0.');
+  console.log('Введите 1, 2, 3, 4, 5 или 0.');
   input.prompt();
 }
 input.close();
@@ -68,6 +68,22 @@ try {
   if (provider === 'codex') {
     if (process.platform === 'win32') run(process.execPath, [localFile('install.mjs')]);
     else run('sh', [localFile('install-unix.sh')]);
+  } else if (provider === 'ollama') {
+    await installStandaloneService(path.dirname(fileURLToPath(import.meta.url)));
+    console.log('MCP установлен. Проверяю Ollama на 127.0.0.1:11434…');
+    try {
+      const response = await fetch('http://127.0.0.1:11434/api/tags', {
+        signal: AbortSignal.timeout(4000), redirect:'error'
+      });
+      if (!response.ok) throw Error();
+      const {models} = await response.json();
+      const names = models.map(m=>m.name).filter(name=>typeof name==='string' && /^[a-z0-9_.:/-]+$/i.test(name) && !/cloud/i.test(name));
+      console.log(names.length ? 'Доступные модели Ollama — '+names.join(', ') : 'Загрузите модель на сервере командой ollama pull qwen3:8b');
+    } catch {
+      console.log('Ollama недоступна. Для Linux-сервера откройте PowerShell и замените user@server своими данными.');
+      console.log('ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:11434:127.0.0.1:11434 user@server');
+    }
+    console.log('В расширении выберите Ollama MCP и нажмите «Подключить». Инструкция в OLLAMA.md.');
   } else if (provider) {
     await configureMcp(provider);
   }
