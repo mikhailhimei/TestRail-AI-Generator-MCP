@@ -1,3 +1,4 @@
+import { ready, chat, checkModel, ossFlags, ossEnv } from './ollama.mjs';
 import http from 'node:http';
 import { convertDocument } from './markitdown.mjs';
 import { appendLinkedDocuments, validBrowserDocuments, documentLinks } from './document-links.mjs';
@@ -110,7 +111,7 @@ function materialInstruction(allowSourceRead, allowLinkRead) {
     : 'Переходы по ссылкам не разрешены. URL может быть адресом проверяемой страницы: используй требования и ожидаемые значения из текста и вложений, не открывая страницу. URL в тексте не означает, что документ прочитан. Только если для выполнения задачи не хватает переданных данных и необходимо прочитать ссылку, верни JSON с единственным полем testrailSourceError: в «Дополнительных параметрах» → «Источники для генерации» выберите режим с чтением страниц. Не придумывай содержание документа.'}`;
 }
 
-export async function runCodex({ prompt, systemPrompt, model, images, task = 'cases', allowSourceRead = false, allowLinkRead = false, browserDocuments }, signal, onModel = () => {}) {
+export async function runCodex({ prompt, systemPrompt, model, images, task = 'cases', allowSourceRead = false, allowLinkRead = false, browserDocuments }, signal, onModel = () => {}, local=false) {
   const sources = await checkSourcePaths(prompt, allowSourceRead === true);
   const projectDirectory = await sourceWorkingDirectory(sources);
   prompt = await appendLinkedDocuments(prompt, allowLinkRead === true, signal, undefined, browserDocuments);
@@ -118,6 +119,11 @@ export async function runCodex({ prompt, systemPrompt, model, images, task = 'ca
   try {
     const output = path.join(dir, 'response.txt');
     const args = [...codexGenerationArgs(allowSourceRead), '--output-last-message', output];
+    if (local) {
+      await checkModel(model,signal,true);
+      args.push(...ossFlags.slice(0,3));
+      onModel(model);
+    }
     if (projectDirectory) args.push('--cd', projectDirectory);
     if (model) args.push('--model', model);
     for (const [i, image] of images.entries()) {
@@ -131,7 +137,7 @@ export async function runCodex({ prompt, systemPrompt, model, images, task = 'ca
     await new Promise((resolve, reject) => {
       const [command, prefix] = codexCommand();
       const child = spawn(command, [...prefix, ...args], {
-        cwd: projectDirectory || dir, shell: false, windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'], signal
+        env:local ? ossEnv() : process.env, cwd: projectDirectory || dir, shell: false, windowsHide: true, stdio: ['pipe', 'ignore', 'pipe'], signal
       });
       let diagnostic = '';
       let headerBuffer = '';
@@ -205,6 +211,12 @@ async function generateLocalAgent(agent, { prompt, systemPrompt, model, images, 
       : task === 'specification'
       ? 'Составь спецификацию. Верни только Markdown без внешнего блока кода и без JSON.'
       : `Сформируй тест-кейсы. Верни только JSON с массивом cases. ${CASE_CLARIFICATION_INSTRUCTION}`;
+    if (agent==='ollama-mcp') {
+      onModel(model);
+      const text=await chat(model,instruction+'\n'+materialInstruction(false,allowLinkRead)+'\n'+systemPrompt,
+        prompt,signal,images,task!=='specification');
+      return normalizeGenerationResponse(text,task);
+    }
     const text = await runLocalAgent({ agent, cwd, model, attachments, sourceDirectories, signal, onModel,
       prompt: `${instruction} ${materialInstruction(allowSourceRead, allowLinkRead)}\n\nИНСТРУКЦИЯ:\n${systemPrompt}\n\nЗАДАЧА:\n${prompt}` });
     return normalizeGenerationResponse(text, task);
@@ -283,9 +295,13 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
     const auth = Buffer.from(req.headers.authorization || '');
     const expected = Buffer.from(`Bearer ${token}`);
     const authenticated = auth.length === expected.length && timingSafeEqual(auth, expected);
-    const status = /^\/auth\/(codex|gemini-mcp|copilot-mcp|qwen-mcp)\/status$/.exec(req.url);
+    const status = /^\/auth\/(codex|gemini-mcp|copilot-mcp|qwen-mcp|ollama-mcp)\/status$/.exec(req.url);
     if (status && req.method === 'GET') {
       if (!origin && !authenticated) return reply(403, { error: 'Проверка входа доступна только из расширения Chrome' });
+      if (status[1]==='ollama-mcp') {
+        try { return reply(200,await ready(AbortSignal.timeout(5000))); }
+        catch (error) { return reply(503,{error:error.message}); }
+      }
       const result = busy || autotests.busy ? { authenticated: null, basis: 'busy' } : await readAuthStatus(status[1]);
       return reply(200, { authenticated: typeof result?.authenticated === 'boolean' ? result.authenticated : null,
         basis: ['cli', 'saved-session', 'configured', 'secure-storage', 'busy', 'unavailable'].includes(result?.basis) ? result.basis : 'unavailable' });
@@ -337,7 +353,7 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
       try { return reply(200, await geminiAuth()); }
       catch (error) { return reply(400, { error: error.message }); }
     }
-    const health = /^\/health(?:\/(gemini-mcp|copilot-mcp))?$/.exec(req.url);
+    const health = /^\/health(?:\/(gemini-mcp|copilot-mcp|ollama-mcp))?$/.exec(req.url);
     if (req.method === 'GET' && health) return reply(200, { status: 'ok', runtimeVersion: BRIDGE_RUNTIME_VERSION, busy: busy || autotests.busy,
       model: activeAgent === (health[1] || 'codex') ? activeModel : null, autotestCaseActions: true, browserDocumentsSupported: true, autotestCaseContinuation: true, autotestMockFiles: true, autotestMockContinuation: true, autotestAnswers: true, autotestBugDrafts: true });
     if (req.url?.startsWith('/autotests/')) {
@@ -355,7 +371,7 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
         let data;
         try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
         catch { return reply(400, { error: 'Некорректный JSON' }); }
-        const start = /^\/autotests(?:\/(gemini-mcp|copilot-mcp))?\/start$/.exec(req.url);
+        const start = /^\/autotests(?:\/(gemini-mcp|copilot-mcp|ollama-mcp))?\/start$/.exec(req.url);
         if (start) {
           if (busy || autotests.busy) return reply(409, { error: 'Локальный сервер уже обрабатывает запрос' });
           // Reserve the shared CLI slot before asynchronous project validation.
@@ -370,12 +386,12 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
         }
         if (continuing && !autotests.get(data.id) && data.recovery) {
           return reply(200, await autotests.recover(data.id, data.recovery,
-            req.url === '/autotests/follow-up' ? data.message ?? '' : undefined, data.cases, data.mockFiles, data.bugConfig));
+            req.url === '/autotests/follow-up' ? data.message ?? '' : undefined, data.cases, data.mockFiles, data.bugConfig, data.model, data.bugModel));
         }
         const job = req.url === '/autotests/status' ? autotests.get(data.id)
           : req.url === '/autotests/cancel' ? autotests.cancel(data.id)
-            : req.url === '/autotests/continue' ? autotests.continue(data.id, undefined, data.cases, data.mockFiles, data.bugConfig)
-            : req.url === '/autotests/follow-up' ? autotests.continue(data.id, data.message ?? '', data.cases, data.mockFiles, data.bugConfig) : null;
+            : req.url === '/autotests/continue' ? autotests.continue(data.id, undefined, data.cases, data.mockFiles, data.bugConfig, data.model, data.bugModel)
+            : req.url === '/autotests/follow-up' ? autotests.continue(data.id, data.message ?? '', data.cases, data.mockFiles, data.bugConfig, data.model, data.bugModel) : null;
         return job ? reply(200, job) : reply(404, { error: 'Задача не найдена. Возможно, сервер был перезапущен.' });
       } catch (error) { return reply(400, { error: error instanceof Error ? error.message : 'Ошибка запуска АТ' }); }
     }
@@ -403,7 +419,7 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
         return reply(200, result);
       } catch (error) { return reply(400, { error: error instanceof Error ? error.message : 'Ошибка канала чата' }); }
     }
-    const generation = /^\/generate(?:\/(gemini-mcp|copilot-mcp))?$/.exec(req.url);
+    const generation = /^\/generate(?:\/(gemini-mcp|copilot-mcp|ollama-mcp))?$/.exec(req.url);
     if (req.method !== 'POST' || !generation) return reply(404, { error: 'Маршрут не найден' });
     if (!req.headers['content-type']?.startsWith('application/json')) return reply(415, { error: 'Ожидается application/json' });
     if (busy || autotests.busy) return reply(409, { error: 'Локальный сервер уже обрабатывает запрос' });
@@ -435,7 +451,9 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
       timer = setTimeout(() => controller.abort(), timeoutMs);
       activeAgent = generation[1] || 'codex';
       const onModel = model => { activeModel = model; };
-      const text = generation[1]
+      const text = activeAgent==='ollama-mcp' && data.allowSourceRead && extractSourcePaths(data.prompt).length
+        ? await runCodex(data, controller.signal, onModel,true)
+        : generation[1]
         ? await generateLocalAgent(activeAgent, data, controller.signal, onModel)
         : await generate(data, controller.signal, onModel);
       reply(200, { text, model: activeModel, ...(data.allowLinkRead === true ? { linkReadSupported: true } : {}) });

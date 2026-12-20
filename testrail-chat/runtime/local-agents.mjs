@@ -5,6 +5,7 @@ import { requireGeminiAuth, recordGeminiAuthFailure, GEMINI_LOGIN_MESSAGE } from
 import { antigravityCommand } from './antigravity.mjs';
 
 export function localAgentLabel(agent) {
+  if (agent === 'ollama-mcp') return 'Ollama MCP';
   return agent === 'gemini-mcp' ? 'Antigravity MCP' : agent === 'copilot-mcp' ? 'Copilot MCP' : 'Codex';
 }
 
@@ -35,12 +36,12 @@ export function redactCliOutput(value) {
     .replace(/\b(?:sk-[a-zA-Z0-9_-]+|gh[pousr]_[a-zA-Z0-9_]+|github_pat_[a-zA-Z0-9_]+|AIza[a-zA-Z0-9_-]{35})\b/g, '[ключ скрыт]');
 }
 
-export function runJsonCli({ command, args, cwd, prompt, signal, label, onEvent }) {
+export function runJsonCli({ command, args, cwd, prompt, signal, label, onEvent, env }) {
   signal.throwIfAborted();
   const [binary, prefix] = command();
   return new Promise((resolve, reject) => {
     const child = spawn(binary, [...prefix, ...args], {
-      cwd, shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
+      cwd, env, shell: false, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'],
       detached: process.platform !== 'win32',
     });
     const stop = () => {

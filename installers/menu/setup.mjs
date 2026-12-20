@@ -8,7 +8,7 @@ import { installStandaloneService } from './runtime/codex-service.mjs';
 import { agentCommand } from './runtime/local-agents.mjs';
 import { registerCopilotMcp } from './register-mcp.mjs';
 
-const providers = ['codex', 'gemini', 'copilot', 'qwen'];
+const providers = ['codex', 'gemini', 'copilot', 'qwen', 'ollama'];
 const input = createInterface({
   input: process.stdin,
   output: process.stdout,
@@ -16,19 +16,19 @@ const input = createInterface({
 });
 
 console.log('TestRail AI Generator');
-console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n0. Выход');
-input.setPrompt('Выберите клиента [0–4]: ');
+console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n5. Ollama MCP (локальные модели)\n0. Выход');
+input.setPrompt('Выберите клиента [0–5]: ');
 input.prompt();
 
 let provider;
 for await (const line of input) {
   const choice = line.trim();
   if (choice === '0') break;
-  if (/^[1-4]$/.test(choice)) {
+  if (/^[1-5]$/.test(choice)) {
     provider = providers[Number(choice) - 1];
     break;
   }
-  console.log('Введите 1, 2, 3, 4 или 0.');
+  console.log('Введите 1, 2, 3, 4, 5 или 0.');
   input.prompt();
 }
 input.close();
@@ -68,6 +68,9 @@ try {
   if (provider === 'codex') {
     if (process.platform === 'win32') run(process.execPath, [localFile('install.mjs')]);
     else run('sh', [localFile('install-unix.sh')]);
+  } else if (provider === 'ollama') {
+    await installStandaloneService(path.dirname(fileURLToPath(import.meta.url)));
+    console.log('Запустите Ollama, выберите Ollama MCP в расширении и нажмите «Подключить». Для изменения кода потребуется Codex CLI с --oss.');
   } else if (provider) {
     await configureMcp(provider);
   }
