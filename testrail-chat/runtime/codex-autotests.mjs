@@ -13,7 +13,12 @@ function bugConfig(input) {
       !Array.isArray(input.fields) || input.fields.length > 100) throw Error('Проверьте настройки промпта багов.');
   return { prompt: input.prompt, fields: input.fields.map(field => {
     if (!field || typeof field.key !== 'string' || typeof field.label !== 'string') throw Error('Проверьте поля Jira.');
-    return {key:field.key, label:field.label, type:field.type === 'json' ? 'json' : 'text', required:!!field.required};
+    const core = ['summary','description'].includes(field.key.trim());
+    const types = core ? ['text','textarea'] : ['text','textarea','number','select','multi','checkbox','steps','json'];
+    const type = types.includes(field.type) ? field.type : 'text';
+    if (field.options !== undefined && (typeof field.options!=='string' || field.options.length>20000)) throw Error('Проверьте варианты поля Jira.');
+    return {key:field.key, label:field.label, type, required:!!field.required,
+      ...(['select','multi'].includes(type)?{options:field.options ?? ''}:{})};
   }) };
 }
 
@@ -26,7 +31,7 @@ export function parseBugDrafts(answer, request) {
   }
   const items = JSON.parse(block[1]);
   if (!Array.isArray(items) || items.length > 100 || block[1].length > 300000) throw Error('Некорректный список багов.');
-  const allowed = new Set(request.bugConfig.fields.map(field => field.key));
+  const allowed = new Set(request.bugConfig.fields.filter(field=>!['summary','description'].includes(field.key.trim())).map(field => field.key));
   return items.map(item => {
     if (!item || typeof item.summary !== 'string' || !item.summary.trim() ||
         typeof item.description !== 'string' || !item.description.trim()) throw Error('Пустой заголовок или описание.');
@@ -133,7 +138,9 @@ ${request.cases.length ? '' : `Тест-кейсы не переданы. ${mode
 Не изменяй код приложения. Не делай коммитов, не отправляй изменения, не создавай задачи в Jira и не изменяй TestRail. Сохрани пользовательские изменения.
 ${request.bugConfig?.prompt.trim() ? `Подготовка черновиков багов по результатам этого запуска АТ:
 ${request.bugConfig.prompt}
-Дополнительные поля Jira, разрешённые для ИИ: ${JSON.stringify(request.bugConfig.fields)}.
+Поля Jira, разрешённые для ИИ: ${JSON.stringify(request.bugConfig.fields)}.
+Заголовок передавай строкой в summary, полное описание — строкой в description. Эти поля не дублируй в fields. Остальные разрешённые поля передавай внутри fields по их ключам и типам.
+Текст и многострочный текст — строки, число — число, флажок — boolean, список — ID варианта, множественный выбор — массив ID. Для шагов передавай массив объектов {"content":"Действие","expected":"Ожидаемый результат"}. JSON передавай как JSON-значение. Для списков используй варианты из options, не придумывай ID.
 Никогда не отправляй запросы в Jira. Только для подтверждённых дефектов продукта в самом конце финального ответа после обычного отчёта выведи один блок без Markdown:
 <qa-bugs>[{"summary":"Заголовок","description":"Полное описание по промпту","caseIds":["123"],"fields":{}}]</qa-bugs>
 В caseIds только реальные номера переданных ТК. Без ТК передай пустой массив caseIds, название упавшего теста укажи в отчёте. В fields используй ключи разрешённых полей, JSON передавай по типу. Если багов нет, пропусти блок. Не повторяй уже описанные дефекты без новых оснований.` : ''}
