@@ -71,3 +71,15 @@ test('tag runs without selected cases retain diagnostic rules and unlinked bug d
     assert.deepEqual(parseBugDrafts(answer,job)[0].caseIds,[]);
   }
 });
+
+test('Jira choice IDs and field types reach the agent without duplicating core fields',()=>{
+  const fields=['summary','description','select','multi','checkbox','steps','number','textarea','json'].map(key=>({
+    key,label:key,type:key,options:'42=Support'
+  }));
+  const input=validateAutotestRequest({...request,bugConfig:{...request.bugConfig,fields}});
+  assert.deepEqual(input.bugConfig.fields.map(f=>f.type),['text','text','select','multi','checkbox','steps','number','textarea','json']);
+  assert.equal(autotestPrompt(input).split('42=Support').length,3);
+  const values={multi:['42'],checkbox:false,number:0,steps:[{content:'A',expected:'B'}]};
+  const draft={...data,fields:{...values,summary:'duplicate',description:'duplicate'}};
+  assert.deepEqual(parseBugDrafts('<qa-bugs>'+JSON.stringify([draft])+'</qa-bugs>',input)[0].fields,values);
+});
