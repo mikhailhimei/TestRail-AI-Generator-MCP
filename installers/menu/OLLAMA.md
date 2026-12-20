@@ -23,37 +23,20 @@ ollama ps
 
 В PROCESSOR видно, какая доля модели размещена на GPU. При необходимости загрузите вторую модель командой `ollama pull gemma3:12b`.
 
-## 2. На Windows-ПК в PowerShell
+## 2. Подготовьте ПК с Windows
 
-Замените user и server на имя пользователя Linux и адрес сервера. Локальный порт 11434 должен быть свободен. Закройте локальную Ollama, если она запущена.
+Откройте PowerShell и проверьте `node -v` и `ssh -V`. Нужны [Node.js LTS](https://nodejs.org/) от 22.12 и компонент Windows «Клиент OpenSSH». Для работы с файлами проекта и правок в коде установите Codex CLI командой `npm.cmd install -g @openai/codex`. Для запуска тестов нужны Playwright и браузеры проекта.
 
-```powershell
-ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -L 127.0.0.1:11434:127.0.0.1:11434 user@server
-```
+Для Linux-сервера разрешите SSH и перенаправление TCP на 127.0.0.1:11434. Сверить отпечаток SSH-ключа сервера можно с выводом `sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` на сервере для ED25519. Закройте ручной туннель и локальную Ollama на ПК, чтобы освободить порт 11434.
 
-При первом входе проверьте отпечаток SSH-ключа сервера. Оставьте это окно открытым. Отсутствие вывода после входа нормально. После перезагрузки ПК или разрыва связи повторите команду.
+## 3. Запустите Setup на Windows
 
-В другом PowerShell проверьте список моделей и Node.js.
-
-```powershell
-(Invoke-RestMethod http://127.0.0.1:11434/api/tags).models.name
-node -v
-```
-
-Должны быть видны qwen3:8b и версия Node.js от 22.12. При необходимости установите [Node.js LTS](https://nodejs.org/). Если список моделей отличается от вывода ollama list на сервере, проверьте, что порт не занят другой Ollama.
-
-## 3. На Windows-ПК установите MCP
-
-Остановите запущенный вручную MCP. Скачайте [Setup](https://github.com/mikhailhimei/TestRail-AI-Generator-MCP/releases/latest/download/testrail-chat-setup.zip), распакуйте и запустите testrail-chat/Install Windows.cmd. Выберите 5. Установщик проверит Ollama и покажет имена моделей. При ошибке подключения проверьте SSH. Переустанавливать MCP после восстановления туннеля не требуется.
-
-Для чтения файлов проекта и изменения кода дополнительно установите Codex CLI на ПК до запуска Setup и проверьте версию.
-
-```powershell
-npm.cmd install -g @openai/codex
-codex.cmd --version
-```
-
-Используется локальный режим --oss. Для него нужна модель с поддержкой tools. Для прогона тестов в доверенном проекте нужны установленные зависимости Playwright и браузеры.
+1. Остановите вручную запущенный MCP. Распакуйте [Setup](https://github.com/mikhailhimei/TestRail-AI-Generator-MCP/releases/latest/download/testrail-chat-setup.zip) и запустите testrail-chat/Install Windows.cmd от обычного пользователя.
+2. Выберите 5 → 2. Укажите IP или DNS-имя сервера, имя пользователя Linux и порт SSH. Enter оставит 22.
+3. Выберите 1 для стандартного ключа OpenSSH или запущенного ssh-agent. Установщик не читает .ssh/config. Выберите 2, если обычно входите по паролю и хотите создать отдельный ключ без пароля. При первом входе сверьте отпечаток и подтвердите его. Если SSH запросит пароль, введите его в консоли. Setup пароль не сохраняет.
+4. При выборе 2 публичная часть добавляется в ~/.ssh/authorized_keys с пометкой TestRail-Ollama, без интерактивной оболочки и с permitopen для 127.0.0.1:11434. Приватный ключ хранится в %LOCALAPPDATA%\TestRail-AI-Generator\ollama-ssh. Не передавайте этот файл. Для отдельной учётной записи на Linux рекомендуется AllowTcpForwarding local в sshd с ограничением Match User.
+5. Дождитесь списка моделей. Окно Setup можно закрыть. При входе в Windows туннель запускается автоматически через TestRail Ollama SSH.vbs в shell:startup. После разрыва worker повторяет попытку через 10 секунд. Проверка в PowerShell — `(Invoke-RestMethod http://127.0.0.1:11434/api/tags).models.name`.
+6. Для смены сервера повторите 5 → 2. Для отключения автотуннеля выберите 5 → 1. Ключи при этом сохраняются. Для отзыва доступа удалите соответствующую строку TestRail-Ollama из ~/.ssh/authorized_keys на сервере.
 
 ## 4. Настройте расширение
 

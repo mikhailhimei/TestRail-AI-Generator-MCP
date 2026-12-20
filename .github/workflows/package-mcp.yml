@@ -48,6 +48,10 @@ jobs:
       - name: Build and check all four installers
         run: |
           python installers/package.py release-dist --setup-only
+          python -m zipfile -e release-dist/testrail-chat-setup.zip setup-check
+          printf '5\n2\n192.0.2.1\nqa\n\n0\n' | node setup-check/testrail-chat/setup.mjs > menu.log
+          grep -F 'ssh-agent' menu.log
+          node --test tests/ollama-ssh.test.mjs
           node installers/standalone/package.mjs TestRail-MCP-with-Codex.cmd --copilot
           node installers/standalone/package.mjs TestRail-MCP-with-Codex.cmd
           python installers/standalone/archives.py

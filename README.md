@@ -1,5 +1,11 @@
 # TestRail AI Generator для Codex, Antigravity, Copilot и Qwen
 
+## MCP 1.5.48 — автоподключение к Ollama на Linux
+
+В Windows распакуйте testrail-chat-setup.zip и запустите Install Windows.cmd. Выберите 5 → 2, введите адрес сервера, логин и порт SSH. Setup проверит подключение к Ollama, настроит автозапуск при входе в Windows и повторное подключение после обрывов. Для отключения выберите 5 → 1.
+
+Нужны клиент OpenSSH и [расширение с Ollama MCP](https://github.com/mikhailhimei/TestRail-AI-Generator/raw/refs/heads/codex/ollama-mcp/dist.zip). Подробности в OLLAMA.md внутри Setup. Варианты входа — существующий ключ или отдельный ключ с установкой публичной части на Linux. Пароль Setup не сохраняет.
+
 ## MCP 1.5.47 — Ollama в меню установки
 
 В testrail-chat-setup.zip выберите пункт 5 для подключения Ollama. После установки MCP проверит доступность моделей. В архиве есть инструкция OLLAMA.md для Linux-сервера и Windows-ПК.
