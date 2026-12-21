@@ -22,6 +22,25 @@ function bugConfig(input) {
   }) };
 }
 
+export function parseCaseAnalysis(answer, request) {
+  if (!answer.includes('<qa-cases>')) return [];
+  const blocks = [...answer.matchAll(/<qa-cases>([\s\S]*?)<\/qa-cases>/g)];
+  if (blocks.length !== 1 || answer.split('<qa-cases>').length !== 2 || blocks[0][1].length > 100000) throw Error('Invalid case block');
+  const changes = JSON.parse(blocks[0][1]);
+  if (!Array.isArray(changes) || changes.length > 100) throw Error('Invalid case list');
+  const seen = new Set();
+  return changes.map(change => {
+    const id = change?.caseIdNumeric;
+    const original = request.cases.find(c => c.caseIdNumeric === id);
+    if (typeof id !== 'string' || !/^[1-9]\d{0,9}$/.test(id) || seen.has(id) ||
+        (request.cases.length && !original) || original?.type === 'Delete' ||
+        typeof change.analysis !== 'string' || !change.analysis.trim() || change.analysis.length > 8000 ||
+        Object.keys(change).some(k => !['caseIdNumeric','analysis'].includes(k))) throw Error('Invalid case analysis');
+    seen.add(id);
+    return {caseIdNumeric:id, analysis:change.analysis.trim()};
+  });
+}
+
 export function parseBugDrafts(answer, request) {
   if (!request.bugConfig?.prompt.trim() || typeof answer !== 'string') return [];
   const block = answer.match(/<qa-bugs>([\s\S]*?)<\/qa-bugs>\s*$/);
@@ -134,6 +153,10 @@ ${request.cases.length ? '' : `Тест-кейсы не переданы. ${mode
 Учитывай описание пользователя и его уточнения по порядку. Более позднее уточнение имеет приоритет при противоречиях.
 Сохрани пользовательские изменения. Выполни подходящие проверки. Не создавай коммиты и не отправляй изменения.
 В конце сообщи: созданные или обновлённые автотесты, удалённые автотесты с TestRail ID, ненайденные или неоднозначные связи, изменённые файлы, выполненные проверки и оставшиеся ограничения.
+АНАЛИЗ ДЛЯ АКТУАЛИЗАЦИИ ТК
+При обновлении существующих АТ за тот же проход собери только подтверждённые изменения пользовательских сценариев, которые требуется отразить в связанных ТК. Не переписывай сами ТК. Соблюдай выбранную основу команды. В режиме «Строго по тест-кейсам» расхождение с реализацией не меняет ожиданий. Не выдавай баги, падения, смену селекторов, технические изменения моков или рефакторинг за новые требования.
+Если обновление ТК действительно нужно, после краткого отчёта перед блоком багов добавь один блок <qa-cases>[{"caseIdNumeric":"123","analysis":"Предусловия или номер шага, что было и что подтверждено теперь, какой результат ожидается и на чём основан вывод"}]</qa-cases>.
+Сформулируй выводы по каждому ID понятным языком без селекторов и путей, чтобы для правки ТК не пришлось заново запускать тесты и изучать код. ID — только из переданных ТК кроме Delete. Если ТК не переданы, используй только достоверную привязку изменённого АТ к ID TestRail в проекте. Не угадывай ID. Пропусти блок при обычном прогоне, создании новых АТ, запрете пользователя или отсутствии подтверждённых правок.
 ОБЩИЕ ПРАВИЛА ДЛЯ ВСЕХ ЗАДАЧ
 Не изменяй код приложения. Не делай коммитов, не отправляй изменения, не создавай задачи в Jira и не изменяй TestRail. Сохрани пользовательские изменения.
 ${request.bugConfig?.prompt.trim() ? `Подготовка черновиков багов по результатам этого запуска АТ:
@@ -221,6 +244,7 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
   const active = () => reserving || [...jobs.values()].some(job => job.state === 'running');
   const snapshot = job => ({ id: job.id, state: job.state, projectPath: job.projectPath,
     caseIds: job.caseIds, startedAt: job.startedAt, finishedAt: job.finishedAt, events: [...job.events], answers: [...(job.answers ?? [])],
+    caseAnalysis: job.caseAnalysis ?? [], caseAnalysisError: job.caseAnalysisError,
     bugs: job.bugs ?? [], bugError: job.bugError, request: job.request });
   const save = () => {
     if (!storagePath) return;
@@ -231,7 +255,7 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
   };
   const attachReporter = job => {
     job.report = message => {
-      const visible = String(message).split('<qa-bugs>')[0].trim();
+      const visible = String(message).split(/<qa-(?:bugs|cases)>/)[0].trim();
       if (!visible) return;
       job.events.push({ at: new Date().toISOString(), text: redactCliOutput(visible).slice(0, 12000) });
       if (job.events.length > 100) job.events.shift();
@@ -259,17 +283,24 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
     job.state = 'running';
     job.finishedAt = undefined;
     job.bugError = undefined;
+    job.caseAnalysis = [];
+    job.caseAnalysisError = undefined;
     if (continuation) job.report('Продолжение работы над автотестами.');
     save();
     Promise.resolve().then(() => execute({ ...job.request, continuation }, controller.signal, job.report, command)).then(answer => {
       if (!controller.signal.aborted && typeof answer === 'string') {
-        const text = redactCliOutput(answer.split('<qa-bugs>')[0].trim());
+        try {
+          job.caseAnalysis = parseCaseAnalysis(redactCliOutput(answer), job.request);
+        } catch {
+          job.caseAnalysisError = 'Не удалось разобрать анализ ТК. Попросите АТ повторить его с корректными ID.';
+        }
+        const text = redactCliOutput(answer.split(/<qa-(?:bugs|cases)>/)[0].trim());
         if (text) {
           const turn = job.request.followUps?.length ?? 0;
           job.answers = [...(job.answers ?? []).filter(item => item.turn !== turn), { turn, text }];
         }
         try {
-          const drafts = parseBugDrafts(redactCliOutput(answer), job.request);
+          const drafts = parseBugDrafts(redactCliOutput(answer).replace(/<qa-cases>[\s\S]*?<\/qa-cases>/g,''), job.request);
           const bugs = [...(job.bugs ?? [])];
           for (const draft of drafts) {
             if (!bugs.some(b => b.summary === draft.summary && b.description === draft.description)) bugs.push(draft);

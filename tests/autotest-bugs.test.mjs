@@ -83,3 +83,35 @@ test('Jira choice IDs and field types reach the agent without duplicating core f
   const draft={...data,fields:{...values,summary:'duplicate',description:'duplicate'}};
   assert.deepEqual(parseBugDrafts('<qa-bugs>'+JSON.stringify([draft])+'</qa-bugs>',input)[0].fields,values);
 });
+
+test('AT returns case analysis together with bugs in a single turn and clears stale edits',async()=>{
+  const storagePath=path.join(dir,'ready-cases.json');
+  const change={caseIdNumeric:'123',analysis:'Войти как покупатель'};
+  let final=answer.replace('<qa-bugs>','<qa-cases>'+JSON.stringify([change])+'</qa-cases>\n<qa-bugs>');
+  let calls=0;
+  const jobs=createAutotestJobs({storagePath,execute:async(req,signal,log)=>{
+    calls++;assert.match(autotestPrompt(req),/<qa-cases>/);log(final);return final;
+  }});
+  const {id}=await jobs.start(request);
+  const tick=()=>new Promise(resolve=>setImmediate(resolve));
+  await tick();
+  const result=jobs.get(id);
+  assert.equal(calls,1);
+  assert.equal(result.bugs.length,1);
+  assert.deepEqual(result.caseAnalysis,[change]);
+  assert.deepEqual(result.answers,[{turn:0,text:'Работа закончена'}]);
+  assert.ok(!JSON.stringify(result.events).includes('qa-cases'));
+  assert.deepEqual(createAutotestJobs({storagePath}).get(id).caseAnalysis,[change]);
+  for(const invalid of [[{...change,caseIdNumeric:'999'}],[change,change],[{...change,type:'Delete'}],[{...change,steps:[]}],[{...change,analysis:" "}]]) {
+    final='Готово\n<qa-cases>'+JSON.stringify(invalid)+'</qa-cases>';
+    jobs.continue(id,'Ещё раз');
+    assert.deepEqual(jobs.get(id).caseAnalysis,[]);
+    await tick();
+    assert.ok(jobs.get(id).caseAnalysisError);
+  }
+  final='Без изменений';
+  jobs.continue(id,'Проверить');
+  await tick();
+  assert.deepEqual(jobs.get(id).caseAnalysis,[]);
+  assert.equal(jobs.get(id).caseAnalysisError,undefined);
+});
