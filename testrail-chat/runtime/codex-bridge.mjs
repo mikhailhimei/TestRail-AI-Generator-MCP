@@ -399,7 +399,9 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
     const profileRoute = /^\/opencode\/([a-z]+)\/(status|connect|logout)$/.exec(req.url);
     if (profileRoute) {
       const [,provider,action]=profileRoute;
-      if (!origin) return reply(403,{error:'Настройка доступна только из панели.'});
+      // Chrome can omit Origin on extension GET requests. The bearer token
+      // above still authenticates status reads; mutations require an origin.
+      if (!origin && !(action==='status' && req.method==='GET')) return reply(403,{error:'Настройка доступна только из панели.'});
       if (!Object.hasOwn(providers,provider)) return reply(400,{error:'Неизвестный провайдер.'});
       if (!installed()) return reply(409,{error:'Установите OpenCode через пункт 6 общего установщика MCP.'});
       if (action==='status' && req.method==='GET') {
