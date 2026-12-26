@@ -443,7 +443,7 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
       try { return reply(200, await geminiAuth()); }
       catch (error) { return reply(400, { error: error.message }); }
     }
-    const health = /^\/health(?:\/(gemini-mcp|copilot-mcp|ollama-mcp|opencode))?$/.exec(req.url);
+    const health = /^\/health(?:\/(gemini-mcp|copilot-mcp|ollama-mcp|qwen-mcp|opencode))?$/.exec(req.url);
     if (health?.[1] === 'opencode' && !installed()) return reply(409, { error: 'Установите OpenCode через пункт 6.' });
     if (req.method === 'GET' && health) return reply(200, { status: 'ok', runtimeVersion: BRIDGE_RUNTIME_VERSION, browserDocumentsSupported: true, busy: busy || autotests.busy,
       model: activeAgent === (health[1] || 'codex') ? activeModel : null, autotestCaseActions: true, autotestCaseContinuation: true, autotestMockFiles: true, autotestMockContinuation: true });
@@ -467,7 +467,7 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
           data.openCodeKey=profile;
           data.model=profile.model;
         } else if (data && typeof data.openCodeKey !== 'string') delete data.openCodeKey;
-        const start = /^\/autotests(?:\/(gemini-mcp|copilot-mcp|ollama-mcp|opencode))?\/start$/.exec(req.url);
+        const start = /^\/autotests(?:\/(gemini-mcp|copilot-mcp|ollama-mcp|qwen-mcp|opencode))?\/start$/.exec(req.url);
         if (start) {
           if (busy || autotests.busy) return reply(409, { error: 'Локальный сервер уже обрабатывает запрос' });
           // Reserve the shared CLI slot before asynchronous project validation.
@@ -523,7 +523,7 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
         return reply(200, result);
       } catch (error) { return reply(400, { error: error instanceof Error ? error.message : 'Ошибка канала чата' }); }
     }
-    const generation = /^\/generate(?:\/(gemini-mcp|copilot-mcp|ollama-mcp|opencode))?$/.exec(req.url);
+    const generation = /^\/generate(?:\/(gemini-mcp|copilot-mcp|ollama-mcp|qwen-mcp|opencode))?$/.exec(req.url);
     if (req.method !== 'POST' || !generation) return reply(404, { error: 'Маршрут не найден' });
     if (!req.headers['content-type']?.startsWith('application/json')) return reply(415, { error: 'Ожидается application/json' });
     if (busy || autotests.busy) return reply(409, { error: 'Локальный сервер уже обрабатывает запрос' });

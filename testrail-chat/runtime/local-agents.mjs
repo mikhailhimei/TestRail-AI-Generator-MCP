@@ -5,6 +5,7 @@ import { requireGeminiAuth, recordGeminiAuthFailure, GEMINI_LOGIN_MESSAGE } from
 import { antigravityCommand } from './antigravity.mjs';
 
 export function localAgentLabel(agent) {
+  if (agent === 'qwen-mcp') return 'Qwen MCP';
   if (agent === 'opencode') return 'OpenCode';
   if (agent === 'ollama-mcp') return 'Ollama MCP';
   return agent === 'gemini-mcp' ? 'Antigravity MCP' : agent === 'copilot-mcp' ? 'Copilot MCP' : 'Codex';
@@ -99,11 +100,38 @@ export function runJsonCli({ command, args, cwd, prompt, signal, label, onEvent,
   });
 }
 
-export async function runLocalAgent({ agent, cwd, prompt, signal, model, attachments = [], sourceDirectories = [], report, onModel = () => {} }) {
+export async function runLocalAgent({ automation = false, agent, cwd, prompt, signal, model, attachments = [], sourceDirectories = [], report, onModel = () => {} }) {
   const gemini = agent === 'gemini-mcp';
   if (gemini) await requireGeminiAuth();
   const editing = Boolean(report);
   const label = localAgentLabel(agent);
+  if (agent === 'qwen-mcp') {
+    const args = ['--output-format', 'stream-json', '--approval-mode', automation ? 'auto' : 'plan',
+      '--allowed-mcp-server-names', 'qa-none', '--disable-mcp-server', 'testrail-extension'];
+    if (model) args.push('--model', model);
+    for (const directory of sourceDirectories) args.push('--include-directories', directory);
+    if (attachments.length) prompt = 'Изучи вложения через read_file: ' + attachments.map(file => path.basename(file)).join(', ') + '\n' + prompt;
+    let answer = '';
+    const env = { ...process.env };
+    delete env.CODEX_BRIDGE_TOKEN;
+    await runJsonCli({ command: () => env.QWEN_CLI_BIN ? [process.execPath, [env.QWEN_CLI_BIN]] : agentCommand(agent),
+      args, cwd, env, prompt, signal, label, onEvent(event) {
+        if (event.type === 'system' && event.subtype === 'init') {
+          if (typeof event.model === 'string') onModel(event.model);
+          report?.('Qwen MCP подключён. Изучение проекта…');
+        }
+        if (event.type === 'assistant' && Array.isArray(event.message?.content)) {
+          for (const part of event.message.content) if (part.type === 'tool_use') report?.('Инструмент: ' + part.name);
+        }
+        if (event.type === 'error' || event.is_error || (event.type === 'result' && event.subtype !== 'success')) {
+          return event.error?.message || event.message || event.result || 'Ошибка Qwen Code. Проверьте вход и модель.';
+        }
+        if (event.type === 'result' && typeof event.result === 'string') answer = event.result;
+      } });
+    if (!answer.trim()) throw Error('Qwen MCP: CLI вернул пустой ответ.');
+    report?.(answer);
+    return answer;
+  }
   const args = gemini
     ? ['--input-format', 'stream-json', '--output-format', 'stream-json', '--disable-slash-commands', '--mode', editing ? 'auto' : 'plan', '--sandbox', '--settings', JSON.stringify({
       allowNonWorkspaceAccess: false, toolPermission: 'request-review',

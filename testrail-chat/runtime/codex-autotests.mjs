@@ -240,7 +240,7 @@ function runAutotest(request, signal, report, command, openCodeKey) {
   if (request.agent==='ollama-mcp') return runOllamaTests(request,signal,report,
     (task,readOnly,evidence)=>runAutotestCodex(task,signal,report,command,readOnly,evidence));
   if (!request.agent || request.agent === 'codex') return runAutotestCodex(request, signal, report, command);
-  return runLocalAgent({ agent: request.agent, cwd: request.projectPath, prompt: autotestPrompt(request),
+  return runLocalAgent({ automation: true, agent: request.agent, cwd: request.projectPath, prompt: autotestPrompt(request),
     model: request.model, signal, report });
 }
 
@@ -363,7 +363,7 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
     },
     get(id) { const job = jobs.get(id); return job ? snapshot(job) : null; },
     async recover(id, request, message, cases, mockFiles, settings, model, bugModel, openCodeKey) {
-      if (!request || !['codex', 'gemini-mcp', 'copilot-mcp','ollama-mcp','opencode'].includes(request.agent)) {
+      if (!request || !['codex', 'gemini-mcp', 'copilot-mcp','ollama-mcp','qwen-mcp','opencode'].includes(request.agent)) {
         throw Error('Не удалось восстановить контекст задачи. Начните новую задачу.');
       }
       if (message !== undefined && (typeof message !== 'string' || !message.trim() || message.length > 4000 || message.includes('\0'))) {

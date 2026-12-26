@@ -8,6 +8,7 @@ if (major < 22 || major === 22 && minor < 12) throw Error('Node.js 22.12+ requir
 const version = JSON.parse(readFileSync(local('testrail-chat/plugin.json'),'utf8')).version;
 const args = process.argv.slice(2);
 process.env.QWEN_BIN = local('chat.mjs');
+process.env.QWEN_CLI_BIN = local("qwen/cli-entry.js");
 if (!args.length) {
   const {serveBridge} = await import('./testrail-chat/runtime/codex-service.mjs');
   const bridge = await serveBridge();
