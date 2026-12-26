@@ -1,21 +1,21 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "testrail-chat",
-  "version": "1.6.7",
-  "description": "Work with TestRail AI Generator from chat using the bundled server, started automatically.",
+  "version": "1.6.8",
+  "description": "Work with QA Support AI from chat using the bundled server, started automatically.",
   "author": {
     "name": "mikhailhimei"
   },
   "extensions": {
     "com.openai": {
       "interface": {
-        "displayName": "TestRail AI Generator",
+        "displayName": "QA Support AI",
         "shortDescription": "Кейсы, спеки и JSON-моки из чата",
         "longDescription": "Чтение задачи и промптов расширения, создание и редактирование черновиков тест-кейсов и спецификаций. Локальный сервер входит в плагин и запускается при подключении.",
         "developerName": "mikhailhimei",
         "category": "Productivity",
         "capabilities": [],
-        "defaultPrompt": "Прочитай задачу и доступные промпты в расширении TestRail AI Generator."
+        "defaultPrompt": "Прочитай задачу и доступные промпты в расширении QA Support AI."
       }
     }
   }

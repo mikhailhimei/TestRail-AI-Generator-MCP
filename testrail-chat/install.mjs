@@ -25,7 +25,7 @@ if (path.resolve(source) !== path.resolve(destination)) await cp(source, destina
 const catalogDirectory = path.join(marketplace, '.agents', 'plugins');
 await mkdir(catalogDirectory, { recursive: true });
 await writeFile(path.join(catalogDirectory, 'marketplace.json'), JSON.stringify({
-  name: 'testrail-local', interface: { displayName: 'TestRail AI Generator' },
+  name: 'testrail-local', interface: { displayName: 'QA Support AI' },
   plugins: [{ name: manifest.name, source: { source: 'local', path: `./plugins/${manifest.name}` },
     policy: { installation: 'AVAILABLE', authentication: 'ON_INSTALL' }, category: 'Productivity' }]
 }, null, 2));
@@ -44,5 +44,5 @@ try {
 } catch (error) {
   throw new Error('Локальный сервер TestRail запущен, но плагин чата Codex не установлен. Если Codex сообщает об отказе в доступе к кэшу, закройте старые MCP-подключения TestRail и повторите установку. Пользовательские ключи и черновики сохранены.', { cause: error });
 }
-console.log('TestRail AI Generator установлен. Переподключите MCP / откройте новую беседу и выберите плагин.');
+console.log('QA Support AI установлен. Переподключите MCP / откройте новую беседу и выберите плагин.');
 console.log('Для генерации из расширения открывать проект, консоль или чат не требуется.');

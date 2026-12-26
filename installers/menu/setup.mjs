@@ -19,7 +19,7 @@ const input = createInterface({
   terminal: Boolean(process.stdin.isTTY && process.stdout.isTTY),
 });
 
-console.log('TestRail AI Generator');
+console.log('QA Support AI');
 console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n5. Ollama MCP (локально или Linux через SSH)\n6. OpenCode (OpenAI-compatible API)\n0. Выход');
 const lines = input[Symbol.asyncIterator]();
 async function ask(prompt) {

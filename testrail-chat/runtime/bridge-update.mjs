@@ -5,7 +5,7 @@ import { bridgeStateRoot, ensureBridgeToken } from './codex-runtime.mjs';
 
 const execute = promisify(execFile);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
-export const BRIDGE_RUNTIME_VERSION = '1.6.7';
+export const BRIDGE_RUNTIME_VERSION = '1.6.8';
 
 function serviceEntry(commandLine) {
   return /"([^"]+[\\/]runtime[\\/]codex-service\.mjs)"|([^\s"]+[\\/]runtime[\\/]codex-service\.mjs)(?=\s|$)/.exec(commandLine)?.slice(1).find(Boolean);

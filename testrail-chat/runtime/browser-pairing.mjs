@@ -80,7 +80,7 @@ export function createBrowserPairing({ openBrowser = openPairingBrowser, timeout
     res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
       'Referrer-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff',
       'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'" });
-    res.end(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TestRail AI Generator</title><style>${pairingStyles}</style></head><body><main class="pairing-shell"><header class="brand"><span class="brand-mark">${icon('<path d="m7 12 3 3 7-7"/><rect x="3" y="3" width="18" height="18" rx="5"/>', 24)}</span><span class="brand-name">TestRail <span>AI Generator</span></span></header>${body}</main></body></html>`);
+    res.end(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QA Support AI</title><style>${pairingStyles}</style></head><body><main class="pairing-shell"><header class="brand"><span class="brand-mark">${icon('<path d="m7 12 3 3 7-7"/><rect x="3" y="3" width="18" height="18" rx="5"/>', 24)}</span><span class="brand-name">QA Support <span>AI</span></span></header>${body}</main></body></html>`);
   };
   return {
     confirm(origin, baseUrl) {
@@ -114,7 +114,7 @@ export function createBrowserPairing({ openBrowser = openPairingBrowser, timeout
       }
       if (req.method === 'GET' && !match[2]) {
         const action = `/pair/confirm/${match[1]}/${pending.secret}`;
-        html(res, 200, `<section class="pairing-card" aria-labelledby="pair-title"><div class="connection-icon">${connectionIcon}</div><div class="heading-row"><h1 id="pair-title">Разрешить подключение расширения?</h1>${helpTooltip('О доступе расширения', 'Расширение сможет работать с локальным сервером TestRail AI Generator. Разрешайте доступ, только если вы нажали «Подключить» в расширении.')}</div><div class="origin-field"><span class="origin-label">Адрес расширения</span><code>${pending.origin}</code></div><form method="post" action="${action}/allow"><button class="action action-primary" type="submit">Разрешить подключение</button><button class="action" type="submit" formaction="${action}/deny">Отказать</button></form></section>`);
+        html(res, 200, `<section class="pairing-card" aria-labelledby="pair-title"><div class="connection-icon">${connectionIcon}</div><div class="heading-row"><h1 id="pair-title">Разрешить подключение расширения?</h1>${helpTooltip('О доступе расширения', 'Расширение сможет работать с локальным сервером QA Support AI. Разрешайте доступ, только если вы нажали «Подключить» в расширении.')}</div><div class="origin-field"><span class="origin-label">Адрес расширения</span><code>${pending.origin}</code></div><form method="post" action="${action}/allow"><button class="action action-primary" type="submit">Разрешить подключение</button><button class="action" type="submit" formaction="${action}/deny">Отказать</button></form></section>`);
       } else if (req.method === 'POST' && match[2] === pending.secret && req.headers.origin === pending.baseUrl) {
         pending.finish(match[3] === 'allow');
         html(res, 200, match[3] === 'allow'

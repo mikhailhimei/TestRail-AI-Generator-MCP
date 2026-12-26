@@ -549,7 +549,7 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
       catch { return reply(400, { error: 'Некорректный JSON' }); }
       if (!validPayload(data)) return reply(400, { error: 'Некорректный запрос генерации' });
       if (origin && data.allowLinkRead === true && data.browserDocuments === undefined && documentLinks(data.prompt).length) {
-        return reply(409, { code: 'EXTENSION_UPDATE_REQUIRED', error: 'Открытая панель использует старый код загрузки ссылок без авторизации Chrome. На chrome://extensions перезагрузите TestRail AI Generator (ID: ' + origin.slice('chrome-extension://'.length) + '), затем закройте и снова откройте его панель. Документация не загружалась на сервере.' });
+        return reply(409, { code: 'EXTENSION_UPDATE_REQUIRED', error: 'Открытая панель использует старый код загрузки ссылок без авторизации Chrome. На chrome://extensions перезагрузите QA Support AI (ID: ' + origin.slice('chrome-extension://'.length) + '), затем закройте и снова откройте его панель. Документация не загружалась на сервере.' });
       }
       if (busy || autotests.busy) return reply(409, { error: 'Локальный сервер уже обрабатывает запрос' });
       if (controller.signal.aborted) return;

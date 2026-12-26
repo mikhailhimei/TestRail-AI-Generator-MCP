@@ -1,4 +1,4 @@
-# TestRail AI Generator — плагин для чата
+# QA Support AI — плагин для чата
 
 Для загрузки DOCX, XLSX/XLS, PPTX, HTML, CSV, TXT и MD через MarkItDown установите Python 3.10+ и выполните `python -m pip install -r requirements-markitdown.txt` (на macOS/Linux — `python3`). При использовании другого окружения задайте `TESTRAIL_MARKITDOWN_PYTHON` до запуска сервера. Документы выбираются в обновлённом расширении через «Прикрепить → Загрузить». PDF продолжают читаться в браузере. OCR не подключён.
 
@@ -15,7 +15,7 @@
    - Windows: `qa-support-chat-plugin-codex.zip` → `Install Windows.cmd`.
    - macOS: `qa-support-chat-plugin-codex.zip` → `Install macOS.command` (двойной щелчок).
    - Linux: `qa-support-chat-plugin-codex.zip` → `sh "Install Linux.sh"` в терминале распакованной папки.
-3. Перезапустите MCP-подключение / откройте новую беседу и выберите **TestRail AI Generator**.
+3. Перезапустите MCP-подключение / откройте новую беседу и выберите **QA Support AI**.
 4. Откройте актуальную панель расширения. В её настройках нажмите **Подключить Codex**. На открывшейся странице браузера нажмите **Разрешить подключение**.
 
 

@@ -40,7 +40,7 @@ export async function installBridgeStartup(entry, { platform = process.platform,
   } else {
     filename = path.join(env.XDG_CONFIG_HOME || path.join(home, '.config'), 'autostart', 'testrail-ai-generator.desktop');
     const quote = value => '"' + value.replace(/[\\"`$]/g, '\\$&').replace(/%/g, '%%') + '"';
-    content = `[Desktop Entry]\nType=Application\nName=TestRail AI Generator\nExec=${quote(node)} ${quote(entry)}\nTerminal=false\n`;
+    content = `[Desktop Entry]\nType=Application\nName=QA Support AI\nExec=${quote(node)} ${quote(entry)}\nTerminal=false\n`;
   }
   await mkdir(path.dirname(filename), { recursive: true });
   await writeFile(filename, content, { mode: 0o600 });

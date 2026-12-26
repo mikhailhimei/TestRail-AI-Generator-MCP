@@ -67,7 +67,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh release view "$TAG" >/dev/null 2>&1; then
-            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG — TestRail MCP" --notes-file "release-artifacts/$TAG/notes.md"
+            gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "$TAG — QA Support AI MCP" --notes-file "release-artifacts/$TAG/notes.md"
           fi
           test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
           gh release upload "$TAG" --clobber release-dist/*
