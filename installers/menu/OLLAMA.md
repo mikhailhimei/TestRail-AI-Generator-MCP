@@ -31,7 +31,7 @@ ollama ps
 
 ## 3. Запустите Setup на Windows
 
-1. Остановите вручную запущенный MCP. Распакуйте [Setup](https://github.com/mikhailhimei/TestRail-AI-Generator-MCP/releases/latest/download/testrail-chat-setup.zip) и запустите testrail-chat/Install Windows.cmd от обычного пользователя.
+1. Остановите вручную запущенный MCP. Распакуйте [Setup](https://github.com/mikhailhimei/TestRail-AI-Generator-MCP/releases/latest/download/qa-support-mcp-setup.zip) и запустите testrail-chat/Install Windows.cmd от обычного пользователя.
 2. Выберите 5 → 2. Укажите IP или DNS-имя сервера, имя пользователя Linux и порт SSH. Enter оставит 22.
 3. Выберите 1 для стандартного ключа OpenSSH или запущенного ssh-agent. Установщик не читает .ssh/config. Выберите 2, если обычно входите по паролю и хотите создать отдельный ключ без пароля. При первом входе сверьте отпечаток и подтвердите его. Если SSH запросит пароль, введите его в консоли. Setup пароль не сохраняет.
 4. При выборе 2 публичная часть добавляется в ~/.ssh/authorized_keys с пометкой TestRail-Ollama, без интерактивной оболочки и с permitopen для 127.0.0.1:11434. Приватный ключ хранится в %LOCALAPPDATA%\TestRail-AI-Generator\ollama-ssh. Не передавайте этот файл. Для отдельной учётной записи на Linux рекомендуется AllowTcpForwarding local в sshd с ограничением Match User.

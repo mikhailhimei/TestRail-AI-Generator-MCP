@@ -14,7 +14,7 @@ if hashlib.sha512(source.read_bytes()).digest() != base64.b64decode(expected):
     raise ValueError('Invalid @qwen-code/qwen-code 0.30.8 archive')
 out = root / 'release-dist'
 out.mkdir(exist_ok=True)
-target = out / 'TestRail-MCP-with-Qwen.zip'
+target = out / 'qa-support-mcp-with-qwen.zip'
 with ZipFile(target, 'w', ZIP_DEFLATED, compresslevel=6) as z:
     for file in here.iterdir():
         if file.suffix in {'.mjs', '.cmd', '.md'}:

@@ -12,11 +12,11 @@ import zipfile
 version = json.loads(Path('testrail-chat/plugin.json').read_text(encoding='utf-8-sig'))['version']
 with tempfile.TemporaryDirectory() as tmp:
     cwd = Path(tmp) / 'Qwen MCP'
-    with zipfile.ZipFile('release-dist/TestRail-MCP-with-Qwen.zip') as bundle:
+    with zipfile.ZipFile('release-dist/qa-support-mcp-with-qwen.zip') as bundle:
         bundle.extractall(cwd)
     env = dict(os.environ, CODEX_BRIDGE_DIR=tmp, CODEX_BRIDGE_PORT='35172',
                CODEX_BRIDGE_TOKEN=secrets.token_hex(32))
-    cmd = ['cmd.exe', '/d', '/c', 'TestRail-MCP-with-Qwen.cmd'] if os.name == 'nt' else ['node','start.mjs']
+    cmd = ['cmd.exe', '/d', '/c', 'qa-support-mcp-with-qwen.cmd'] if os.name == 'nt' else ['node','start.mjs']
     for args in [['--version'],['--chat','--version']]:
         output = subprocess.check_output(cmd+args, cwd=cwd, env=env, timeout=30, text=True, stdin=subprocess.DEVNULL)
         if '0.30.8' not in output:

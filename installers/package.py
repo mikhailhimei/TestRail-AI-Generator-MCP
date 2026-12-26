@@ -50,7 +50,7 @@ common = ["server.mjs", "bridge-client.mjs", "install-cli.mjs", "JSON-MOCKS.md"]
 common += [file.relative_to(plugin).as_posix() for file in sorted((plugin / "runtime").glob("*.mjs"))]
 setup_only = sys.argv[2:] == ["--setup-only"]
 for agent in (("setup",) if setup_only else ("codex", "gemini", "copilot", "setup")):
-    archive_name = "testrail-chat-setup.zip" if agent == "setup" else f"testrail-chat-plugin-{agent}.zip"
+    archive_name = "qa-support-mcp-setup.zip" if agent == "setup" else f"qa-support-chat-plugin-{agent}.zip"
     archive_path = destination / archive_name
     with ZipFile(archive_path, "w") as archive:
         for name in common:

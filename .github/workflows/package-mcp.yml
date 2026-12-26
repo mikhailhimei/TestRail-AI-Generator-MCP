@@ -44,22 +44,22 @@ jobs:
           curl -fsSL --retry 3 https://github.com/github/copilot-cli/releases/download/v1.0.129/copilot-win32-x64.zip -o copilot.zip
           echo '3815f951fc2e4a6fc51988cd2decb029f4464059d91cf29d0ef257825a412b4d  old.zip' | sha256sum -c -
           echo '28efe3638a107a8046ac2ca6ee93d05f1e9fa65051748d2fc0b2d62df94b3eae  copilot.zip' | sha256sum -c -
-          python -c "import zipfile; zipfile.ZipFile('old.zip').extract('TestRail-MCP-with-Codex.cmd'); zipfile.ZipFile('copilot.zip').extract('copilot.exe')"
+          python -c "import zipfile; open('qa-support-mcp-with-codex.cmd','wb').write(zipfile.ZipFile('old.zip').read('TestRail-MCP-with-Codex.cmd')); zipfile.ZipFile('copilot.zip').extract('copilot.exe')"
       - name: Build and check all four installers
         run: |
           python installers/package.py release-dist --setup-only
-          python -m zipfile -e release-dist/testrail-chat-setup.zip setup-check
+          python -m zipfile -e release-dist/qa-support-mcp-setup.zip setup-check
           printf '5\n2\n192.0.2.1\nqa\n\n0\n' | node setup-check/testrail-chat/setup.mjs > menu.log
           grep -F 'ssh-agent' menu.log
           node --test tests/ollama-ssh.test.mjs
-          node installers/standalone/package.mjs TestRail-MCP-with-Codex.cmd --copilot
-          node installers/standalone/package.mjs TestRail-MCP-with-Codex.cmd
+          node installers/standalone/package.mjs qa-support-mcp-with-codex.cmd --copilot
+          node installers/standalone/package.mjs qa-support-mcp-with-codex.cmd
           python installers/standalone/archives.py
           npm pack --silent --ignore-scripts @qwen-code/qwen-code@0.30.8
           python installers/qwen/package.py qwen-code-qwen-code-0.30.8.tgz
           python installers/qwen/check.py
-          ./TestRail-MCP-with-Copilot.cmd --copilot-version | grep -F '1.0.129'
-          ./TestRail-MCP-with-Codex.cmd --codex-version | grep -F '0.167.2'
+          ./qa-support-mcp-with-copilot.cmd --copilot-version | grep -F '1.0.129'
+          ./qa-support-mcp-with-codex.cmd --codex-version | grep -F '0.167.2'
           cd release-dist
           sha256sum *.zip > SHA256SUMS.txt
       - name: Attach verified archives to draft

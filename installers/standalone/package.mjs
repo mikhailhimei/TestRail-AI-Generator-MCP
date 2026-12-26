@@ -5,7 +5,7 @@ import path from 'node:path';
 import { rolldown } from 'rolldown';
 
 // Keep the bundled, licensed Codex archive while rebuilding the MCP from source.
-const target = pathToFileURL(path.resolve(process.argv[2] || 'TestRail-MCP-with-Codex.cmd'));
+const target = pathToFileURL(path.resolve(process.argv[2] || 'qa-support-mcp-with-codex.cmd'));
 const copilot = process.argv.includes("--copilot");
 const previous = await readFile(target);
 const marker = Buffer.from('\n// TESTRAIL_ASSETS\n');
@@ -70,7 +70,7 @@ if (!header.startsWith('@echo off') || !header.endsWith('// TESTRAIL_MCP_CODE\r\
 const prefix = Buffer.from(header + code + '\n');
 if (prefix.length + marker.length > 1048576) throw Error('MCP code exceeds the CMD launcher read limit');
 if (copilot) {
-  const output = new URL('./TestRail-MCP-with-Copilot.cmd', target);
+  const output = new URL('./qa-support-mcp-with-copilot.cmd', target);
   await writeFile(output, Buffer.concat([prefix, marker]));
   console.log('Created', fileURLToPath(output));
   process.exit(0);

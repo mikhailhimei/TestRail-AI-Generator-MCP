@@ -21,8 +21,8 @@ jobs:
       - name: Build and verify the unified installer
         run: |
           python3 installers/package.py release-dist --setup-only
-          unzip -tq release-dist/testrail-chat-setup.zip
-          unzip -p release-dist/testrail-chat-setup.zip testrail-chat/setup.mjs > /dev/null
+          unzip -tq release-dist/qa-support-mcp-setup.zip
+          unzip -p release-dist/qa-support-mcp-setup.zip testrail-chat/setup.mjs > /dev/null
       - name: Publish the unified installer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -36,14 +36,14 @@ jobs:
             draft=true
           fi
           if [ "$draft" = true ]; then
-            gh release upload "$version" release-dist/testrail-chat-setup.zip --clobber
+            gh release upload "$version" release-dist/qa-support-mcp-setup.zip --clobber
           else
-            gh release download "$version" --pattern testrail-chat-setup.zip --dir release-dist --clobber
+            gh release download "$version" --pattern qa-support-mcp-setup.zip --dir release-dist --clobber
           fi
-          (cd release-dist && sha256sum testrail-chat-setup.zip > SHA256SUMS.txt)
+          (cd release-dist && sha256sum qa-support-mcp-setup.zip > SHA256SUMS.txt)
           gh release upload "$version" release-dist/SHA256SUMS.txt --clobber
           gh release view "$version" --json assets --jq '.assets[].name' > release-dist/assets.txt
-          for asset in testrail-chat-plugin-codex.zip testrail-chat-plugin-gemini.zip testrail-chat-plugin-copilot.zip testrail-chrome-extension.zip; do
+          for asset in qa-support-chat-plugin-codex.zip qa-support-chat-plugin-gemini.zip qa-support-chat-plugin-copilot.zip testrail-chrome-extension.zip; do
             if grep -Fxq "$asset" release-dist/assets.txt; then
               gh release delete-asset "$version" "$asset" --yes
             fi

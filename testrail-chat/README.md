@@ -12,9 +12,9 @@
 
 1. Установите Node.js 22.12 или новее, если он ещё не установлен.
 2. Распакуйте архив и один раз запустите установщик своей системы:
-   - Windows: `testrail-chat-plugin-codex.zip` → `Install Windows.cmd`.
-   - macOS: `testrail-chat-plugin-codex.zip` → `Install macOS.command` (двойной щелчок).
-   - Linux: `testrail-chat-plugin-codex.zip` → `sh "Install Linux.sh"` в терминале распакованной папки.
+   - Windows: `qa-support-chat-plugin-codex.zip` → `Install Windows.cmd`.
+   - macOS: `qa-support-chat-plugin-codex.zip` → `Install macOS.command` (двойной щелчок).
+   - Linux: `qa-support-chat-plugin-codex.zip` → `sh "Install Linux.sh"` в терминале распакованной папки.
 3. Перезапустите MCP-подключение / откройте новую беседу и выберите **TestRail AI Generator**.
 4. Откройте актуальную панель расширения. В её настройках нажмите **Подключить Codex**. На открывшейся странице браузера нажмите **Разрешить подключение**.
 
