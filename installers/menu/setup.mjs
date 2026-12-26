@@ -83,8 +83,8 @@ async function configureMcp(provider) {
   else run(command, [...prefix, ...args]);
   console.log('TestRail MCP добавлен. Откройте новую сессию и войдите в аккаунт, если потребуется.');
   if (provider === 'qwen') {
-    console.log('Запустите qwen, настройте модель Qwen или DeepSeek и проверьте подключение командой /mcp list.');
-    console.log('В расширении Chrome выберите «Codex (локальный сервер)», нажмите «Подключить Codex» и подтвердите доступ.');
+    console.log('Запустите qwen и выполните вход через /auth. Для работы из чата проверьте подключение командой /mcp list.');
+    console.log('В расширении Chrome выберите «Qwen MCP», нажмите «Подключить» и подтвердите доступ.');
     return;
   }
   console.log(`В расширении Chrome выберите ${provider === 'gemini' ? 'Antigravity MCP' : 'Copilot MCP'}, нажмите «Подключить» и подтвердите доступ.`);
