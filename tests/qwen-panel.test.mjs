@@ -24,8 +24,9 @@ test('Qwen panel sends stdin, isolates chat, reports model and switches permissi
       signal:new AbortController().signal, model:'qwen-test', prompt:'задача', sourceDirectories:[cwd],
       onModel: model => { actual = model; } }));
     assert.equal(input, 'задача');
+    assert.equal(args.includes('run_shell_command(npx playwright test)'), automation);
     assert.equal(actual, 'qwen-test');
-    assert.equal(args[args.indexOf('--approval-mode')+1], automation ? 'auto' : 'plan');
+    assert.equal(args[args.indexOf('--approval-mode')+1], automation ? 'auto-edit' : 'plan');
     assert.ok(args.includes('testrail-extension') && args.includes(cwd) && args.includes('qwen-test'));
   }
 });

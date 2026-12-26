@@ -106,8 +106,9 @@ export async function runLocalAgent({ automation = false, agent, cwd, prompt, si
   const editing = Boolean(report);
   const label = localAgentLabel(agent);
   if (agent === 'qwen-mcp') {
-    const args = ['--output-format', 'stream-json', '--approval-mode', automation ? 'auto' : 'plan',
+    const args = ['--output-format', 'stream-json', '--approval-mode', automation ? 'auto-edit' : 'plan',
       '--allowed-mcp-server-names', 'qa-none', '--disable-mcp-server', 'testrail-extension'];
+    if (automation) args.push('--allowed-tools', 'run_shell_command(npx playwright test)');
     if (model) args.push('--model', model);
     for (const directory of sourceDirectories) args.push('--include-directories', directory);
     if (attachments.length) prompt = 'Изучи вложения через read_file: ' + attachments.map(file => path.basename(file)).join(', ') + '\n' + prompt;
