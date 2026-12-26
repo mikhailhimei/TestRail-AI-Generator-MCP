@@ -1,3 +1,4 @@
+import {readProfile,forgetProfile,providers} from './opencode-profile.mjs';
 import { runOpenCode, installed } from './opencode.mjs';
 import { ready, chat, sourceChat } from './ollama.mjs';
 import http from 'node:http';
@@ -290,7 +291,7 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
   geminiAuth = geminiAuthStatus, geminiLogin = () => openGeminiLogin(agentLoginCommand('gemini-mcp')),
   loginAgent = agent => agent === 'gemini-mcp' ? geminiLogin()
     : agent === 'codex' ? openCodexLogin(agentLoginCommand(agent)) : openCliLogin(agentLoginCommand(agent), agent), authStatus,
-  logoutAgent }) {
+  configureOpenCode = provider => openCliLogin(provider,'opencode'), logoutAgent }) {
   if (!token || token.length < 32) throw new Error('Токен сервера должен содержать минимум 32 символа');
   let busy = false;
   let converting = false;
@@ -395,6 +396,28 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
       } finally { pairing = false; pairingOrigin = null; pairingAction = null; }
     }
     if (!authenticated) return reply(401, { error: 'Неверный токен локального сервера' });
+    const profileRoute = /^\/opencode\/([a-z]+)\/(status|connect|logout)$/.exec(req.url);
+    if (profileRoute) {
+      const [,provider,action]=profileRoute;
+      if (!origin) return reply(403,{error:'Настройка доступна только из панели.'});
+      if (!Object.hasOwn(providers,provider)) return reply(400,{error:'Неизвестный провайдер.'});
+      if (!installed()) return reply(409,{error:'Установите OpenCode через пункт 6 общего установщика MCP.'});
+      if (action==='status' && req.method==='GET') {
+        try {
+          const {model,revision}=readProfile(provider);
+          return reply(200,{model,revision});
+        } catch { return reply(200,{model:null}); }
+      }
+      if (req.method!=='POST' || action==='status') return reply(405,{error:'Недопустимый метод.'});
+      if (busy || autotests.busy || pairing) return reply(409,{error:'Дождитесь завершения текущей задачи.'});
+      try {
+        if (action==='logout') { forgetProfile(provider); return reply(200,{removed:true}); }
+        if (Date.now()-lastLogin<3000) return reply(429,{error:'Окно уже открывается.'});
+        lastLogin=Date.now();
+        await configureOpenCode(provider);
+        return reply(202,{opened:true});
+      } catch (error) { return reply(400,{error:error.message}); }
+    }
     if (req.url === '/documents/convert') {
       if (req.method !== 'POST') return reply(405, { error: 'Ожидается POST' });
       if (!req.headers['content-type']?.startsWith('application/json')) return reply(415, { error: 'Ожидается application/json' });
@@ -439,6 +462,11 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
         let data;
         try { data = JSON.parse(Buffer.concat(chunks).toString('utf8')); }
         catch { return reply(400, { error: 'Некорректный JSON' }); }
+        if (data?.openCodeProvider) {
+          const profile=readProfile(data.openCodeProvider);
+          data.openCodeKey=profile;
+          data.model=profile.model;
+        } else if (data && typeof data.openCodeKey !== 'string') delete data.openCodeKey;
         const start = /^\/autotests(?:\/(gemini-mcp|copilot-mcp|ollama-mcp|opencode))?\/start$/.exec(req.url);
         if (start) {
           if (busy || autotests.busy) return reply(409, { error: 'Локальный сервер уже обрабатывает запрос' });
@@ -531,6 +559,12 @@ export function createBridge({ token, generate = runCodex, convert = convertDocu
         timedOut = true;
         controller.abort();
       }, generationTimeout);
+      if (generation[1]==='opencode') {
+        if (data.openCodeProvider) {
+          data.openCodeKey=readProfile(data.openCodeProvider);
+          data.model=data.openCodeKey.model;
+        } else if (typeof data.openCodeKey !== 'string') throw Error('Выберите провайдера OpenCode.');
+      }
       activeAgent = generation[1] || 'codex';
       const onModel = model => { activeModel = model; };
       const text = generation[1]

@@ -330,7 +330,10 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
       reserving = true;
       try {
         const request = { ...validateAutotestRequest(data), agent };
-        if (agent === 'opencode') validateOpenCode(data.openCodeKey, request.model);
+        if (agent === 'opencode') {
+          validateOpenCode(data.openCodeKey, request.model);
+          if (data.openCodeKey.provider) request.openCodeProvider=data.openCodeKey.provider;
+        }
         if (agent==='ollama-mcp') localModel(request.model);
         if (recovery) {
           const followUps = data.followUps ?? [];
@@ -366,7 +369,8 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
       if (message !== undefined && (typeof message !== 'string' || !message.trim() || message.length > 4000 || message.includes('\0'))) {
         throw Error('Введите уточнение длиной до 4000 символов.');
       }
-      return this.start({ openCodeKey, ...withAdditionalMocks(withAdditionalCases(request, cases), mockFiles), model:model??request.model, bugModel:bugModel??request.bugModel, bugConfig: settings ?? request.bugConfig, followUps: [...(request.followUps || []), ...(message === undefined ? [] : [message.trim()])] }, request.agent, { id });
+      if (request.openCodeProvider && request.openCodeProvider !== openCodeKey?.provider) throw Error('Выберите исходного провайдера OpenCode.');
+      return this.start({ ...withAdditionalMocks(withAdditionalCases(request, cases), mockFiles), openCodeKey, model:model??request.model, bugModel:bugModel??request.bugModel, bugConfig: settings ?? request.bugConfig, followUps: [...(request.followUps || []), ...(message === undefined ? [] : [message.trim()])] }, request.agent, { id });
     },
     continue(id, message, cases, mockFiles, settings, model, bugModel, openCodeKey) {
       const job = jobs.get(id);
@@ -384,6 +388,8 @@ export function createAutotestJobs({ command, execute = runAutotest, storagePath
         request = { ...request, followUps };
       }
       if (request.agent === 'opencode') {
+        if (request.openCodeProvider && request.openCodeProvider !== openCodeKey?.provider)
+          throw Error('Для смены провайдера OpenCode начните новую задачу.');
         validateOpenCode(openCodeKey, model ?? request.model);
         request = { ...request, model: model ?? request.model };
       }

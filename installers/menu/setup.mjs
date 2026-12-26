@@ -20,7 +20,7 @@ const input = createInterface({
 });
 
 console.log('TestRail AI Generator');
-console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n5. Ollama MCP (локально или Linux через SSH)\n6. OpenCode (Wormsoft API)\n0. Выход');
+console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n5. Ollama MCP (локально или Linux через SSH)\n6. OpenCode (OpenAI-compatible API)\n0. Выход');
 const lines = input[Symbol.asyncIterator]();
 async function ask(prompt) {
   process.stdout.write(prompt);
@@ -102,7 +102,7 @@ try {
     } else run('npm', args);
     run(process.execPath, [path.join(installDir, 'node_modules/opencode-ai/bin/opencode'), '--version']);
     await installStandaloneService(path.dirname(fileURLToPath(import.meta.url)));
-    console.log('В расширении выберите OpenCode, укажите токен и модель Wormsoft, нажмите «Подключить OpenCode».');
+    console.log('OpenCode установлен. Выберите провайдера и нажмите «Подключить». Токен и модель задаются в открывшейся консоли.');
   } else if (provider === 'ollama') {
     if (process.platform==='win32') await configureTunnel(tunnel,bridgeStateRoot());
     await installStandaloneService(path.dirname(fileURLToPath(import.meta.url)));

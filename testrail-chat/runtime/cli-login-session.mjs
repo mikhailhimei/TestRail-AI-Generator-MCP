@@ -1,3 +1,4 @@
+import {openCodeConsole} from './opencode-profile.mjs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,5 +41,6 @@ export async function runLoginSession(command, { agent, checkAuth = () => localA
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { command, agent } = JSON.parse(Buffer.from(process.argv[2], 'base64').toString('utf8'));
-  process.exitCode = await runLoginSession(command, { agent });
+  if (agent === 'opencode') await openCodeConsole(command);
+  else process.exitCode = await runLoginSession(command, { agent });
 }

@@ -1,3 +1,4 @@
+import {apiBase} from './opencode-profile.mjs';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
@@ -11,17 +12,30 @@ import { createInterface } from 'node:readline';
 import { bridgeStateRoot } from './codex-runtime.mjs';
 
 export const installDir = path.join(bridgeStateRoot(), 'opencode');
-const wrapper = path.join(installDir, 'node_modules/opencode-ai/bin/opencode');
-export const installed = () => existsSync(wrapper);
+const wrapper = () => path.join(bridgeStateRoot(), 'opencode', 'node_modules/opencode-ai/bin/opencode');
+export const installed = () => existsSync(wrapper());
+
+// Legacy clients send a string only for Wormsoft. Keep credentials in the
+// transient request, outside the CLI environment and persisted job snapshots.
+export function openCodeEndpoint(profile) {
+  const legacy = typeof profile === 'string';
+  const { baseUrl, apiKey } = legacy
+    ? {baseUrl: 'https://ai.wormsoft.ru/api/gpt', apiKey: profile}
+    : profile ?? {};
+  if (typeof apiKey !== 'string' || /[\r\n]/.test(apiKey) || (legacy && !apiKey.trim()))
+    throw Error('Проверьте токен OpenCode.');
+  return { endpoint: apiBase(baseUrl) + '/chat/completions', apiKey: apiKey.trim() };
+}
 
 export function validateOpenCode(key, model) {
   if (!installed()) throw Error('Запустите установщик MCP и выберите 6. OpenCode.');
-  if (typeof key !== 'string' || !key.trim() || /[\r\n]/.test(key) || !/^[\w][\w.:/@+-]{0,199}$/.test(model || ''))
-    throw Error('Проверьте токен и модель Wormsoft в настройках OpenCode.');
+  if (typeof model !== 'string' || !model.trim() || model.length > 200 || /[\x00-\x1f]/.test(model))
+    throw Error('Укажите модель OpenCode.');
+  return openCodeEndpoint(key);
 }
 
 // The CLI and any commands it starts receive only a per-run loopback credential.
-function gateway(key, model, signal) {
+function gateway({endpoint, apiKey}, model, signal) {
   const nonce = randomUUID();
   const server = createServer(async (req, res) => {
     try {
@@ -30,10 +44,15 @@ function gateway(key, model, signal) {
       const chunks = [];
       for await (const chunk of req) chunks.push(chunk);
       const body = JSON.parse(Buffer.concat(chunks).toString());
-      const response = await fetch('https://ai.wormsoft.ru/api/gpt/chat/completions', {
+      const response = await fetch(endpoint, {
         method: 'POST', redirect: 'error', signal, body: JSON.stringify({ ...body, model }),
-        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }
+        headers: { ...(apiKey ? {Authorization: 'Bearer ' + apiKey} : {}), 'Content-Type': 'application/json' }
       });
+      if (!response.ok) {
+        await response.body?.cancel();
+        res.writeHead(response.status, {'Content-Type':'application/json'});
+        return res.end(JSON.stringify({error:{message:'API OpenCode HTTP '+response.status+'. Проверьте URL, токен, доступ к модели и поддержку Chat Completions.'}}));
+      }
       res.writeHead(response.status, { 'Content-Type': response.headers.get('content-type') || 'application/json' });
       if (!response.body) return res.end();
       Readable.fromWeb(response.body).on('error', () => res.destroy()).pipe(res);
@@ -43,21 +62,21 @@ function gateway(key, model, signal) {
 }
 
 export async function runOpenCode({ openCodeKey, model, cwd, prompt, signal, attachments = [], sourceDirectories = [], report, automation = false }) {
-  validateOpenCode(openCodeKey, model);
+  const upstream = validateOpenCode(openCodeKey, model);
   signal.throwIfAborted();
   const temp = await mkdtemp(path.join(tmpdir(), 'qa-opencode-'));
   const controller = new AbortController();
-  const { nonce, server } = gateway(openCodeKey, model, controller.signal);
+  const { nonce, server } = gateway(upstream, model, controller.signal);
   try {
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     const allowed = Object.fromEntries(sourceDirectories.map(dir => [path.join(dir, '*').replaceAll('\\','/'), 'allow']));
     const config = {
-      enabled_providers: ['wormsoft'], share: 'disabled', autoupdate: false,
-      provider: { wormsoft: { npm: '@ai-sdk/openai-compatible', name: 'Wormsoft',
+      enabled_providers: ['qaapi'], share: 'disabled', autoupdate: false,
+      provider: { qaapi: { npm: '@ai-sdk/openai-compatible', name: 'QA API',
         options: { baseURL: 'http://127.0.0.1:' + server.address().port, apiKey: nonce },
-        models: { [model]: { name: model, attachment: true, tool_call: true } } } },
-      permission: !automation && !sourceDirectories.length ? { '*': 'deny' } : { '*': 'deny', read: { '*': 'allow', '*.env*': 'deny', '*.pem': 'deny' },
+        models: { selected: { name: 'Selected model', attachment: true, tool_call: true } } } },
+      permission: !automation && !sourceDirectories.length ? { '*': 'deny' } : { '*': 'deny', read: { '*': 'allow', '*.env*': 'deny', '*.pem': 'deny', '*/.opencode-profiles/*': 'deny' },
         glob: 'allow', grep: 'allow', list: 'allow', external_directory: { '*': 'deny', ...allowed },
         ...(automation ? { edit: 'allow', bash: 'allow' } : {}) }
     };
@@ -66,9 +85,9 @@ export async function runOpenCode({ openCodeKey, model, cwd, prompt, signal, att
       OPENCODE_DISABLE_AUTOUPDATE: 'true', OPENCODE_DISABLE_MODELS_FETCH: 'true',
       OPENCODE_CONFIG_CONTENT: JSON.stringify(config) };
     delete env.CODEX_BRIDGE_TOKEN;
-    const args = ['run','--format','json','--model','wormsoft/' + model, ...attachments.flatMap(file => ['--file',file])];
+    const args = ['run','--format','json','--model','qaapi/selected', ...attachments.flatMap(file => ['--file',file])];
     signal.throwIfAborted();
-    const child = spawn(process.execPath, [wrapper, ...args], { cwd, env, windowsHide: true, detached: process.platform !== 'win32' });
+    const child = spawn(process.execPath, [wrapper(), ...args], { cwd, env, windowsHide: true, detached: process.platform !== 'win32' });
     const closed = once(child, 'close');
     const stop = () => {
       if (!child.pid) return;

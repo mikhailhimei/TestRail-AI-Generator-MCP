@@ -1,5 +1,5 @@
 {
-  "release": "v1.6.1",
+  "release": "v1.6.2",
   "opencode": "opencode-ai@1.2.27",
   "autotest_mock_files_update": {
     "base_release": "v1.5.37",
@@ -12,7 +12,7 @@
     "verification": "66 MCP tests passed on Windows, including real HTTP deadline/abort and slot recovery for both source modes and explicit timeout override. Unified installer ZIP verified against source and manifest v1.5.31.",
     "integration": "Raises the shared generation and refinement deadline to 30 minutes, with and without source reading. Preserves explicit timeout overrides, cancellation and autotest deadlines."
   },
-  "verification": "Linux Node 24, 118 passed, 2 skipped",
+  "verification": "Linux Node 24, 121 passed, 2 skipped",
   "historical_runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
