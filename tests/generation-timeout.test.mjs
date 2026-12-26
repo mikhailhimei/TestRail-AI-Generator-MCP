@@ -5,7 +5,7 @@ import { createBridge } from '../testrail-chat/runtime/codex-bridge.mjs';
 
 for (const { allowSourceRead, timeoutMs, expected } of [
   { allowSourceRead: false, expected: 1_800_000 },
-  { allowSourceRead: true, expected: 1_800_000 },
+  { allowSourceRead: true, expected: 2_400_000 },
   { allowSourceRead: true, timeoutMs: 40, expected: 40 }
 ]) {
   test(`generation deadline: source=${allowSourceRead}, override=${timeoutMs}`, async t => {
@@ -38,7 +38,9 @@ for (const { allowSourceRead, timeoutMs, expected } of [
       const response = await generate('wait');
       assert.equal(response.status, 504);
       const { error } = await response.json();
-      assert.match(error, /превышено время ожидания/);
+      assert.match(error, /Превышено время генерации/);
+      assert.ok(error.includes(`(${expected / 1000} сек.)`));
+      assert.doesNotMatch(error, /отменена/);
       assert.equal(aborted, true);
       assert.deepEqual(deadlines, [expected]);
       // A timeout must release the generation slot for the next request.

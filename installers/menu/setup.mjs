@@ -11,7 +11,8 @@ import { registerCopilotMcp } from './register-mcp.mjs';
 import { bridgeStateRoot } from './runtime/codex-runtime.mjs';
 import { configureTunnel, target } from './ollama-ssh.mjs';
 
-const providers = ['codex', 'gemini', 'copilot', 'qwen', 'ollama'];
+import { installDir } from './runtime/opencode.mjs';
+const providers = ['codex', 'gemini', 'copilot', 'qwen', 'ollama', 'opencode'];
 const input = createInterface({
   input: process.stdin,
   output: process.stdout,
@@ -19,7 +20,7 @@ const input = createInterface({
 });
 
 console.log('TestRail AI Generator');
-console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n5. Ollama MCP (локально или Linux через SSH)\n0. Выход');
+console.log('1. Codex\n2. Antigravity CLI (Google AI Pro / Ultra)\n3. GitHub Copilot\n4. Qwen / DeepSeek (Qwen Code)\n5. Ollama MCP (локально или Linux через SSH)\n6. OpenCode (Wormsoft API)\n0. Выход');
 const lines = input[Symbol.asyncIterator]();
 async function ask(prompt) {
   process.stdout.write(prompt);
@@ -30,13 +31,13 @@ async function ask(prompt) {
 let provider, tunnel;
 try {
   for (;;) {
-    const choice = await ask('Выберите клиента [0–5]: ');
+    const choice = await ask('Выберите клиента [0–6]: ');
     if (choice===null || choice==='0') break;
-    if (/^[1-5]$/.test(choice)) {
+    if (/^[1-6]$/.test(choice)) {
       provider = providers[Number(choice)-1];
       break;
     }
-    console.log('Введите число от 0 до 5.');
+    console.log('Введите число от 0 до 6.');
   }
   if (provider==='ollama' && process.platform==='win32') {
     const mode = await ask('1. Локальная Ollama / отключить автотуннель\n2. Linux-сервер через SSH с автозапуском\n0. Отмена\nВыберите вариант: ');
@@ -93,6 +94,15 @@ try {
   if (provider === 'codex') {
     if (process.platform === 'win32') run(process.execPath, [localFile('install.mjs')]);
     else run('sh', [localFile('install-unix.sh')]);
+  } else if (provider === 'opencode') {
+    console.log('Установка OpenCode для текущего пользователя…');
+    const args = ['install', '--no-audit', '--no-fund', '--prefix', installDir, 'opencode-ai@1.2.27'];
+    if (process.platform === 'win32') {
+      run(process.execPath, [path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js'), ...args]);
+    } else run('npm', args);
+    run(process.execPath, [path.join(installDir, 'node_modules/opencode-ai/bin/opencode'), '--version']);
+    await installStandaloneService(path.dirname(fileURLToPath(import.meta.url)));
+    console.log('В расширении выберите OpenCode, укажите токен и модель Wormsoft, нажмите «Подключить OpenCode».');
   } else if (provider === 'ollama') {
     if (process.platform==='win32') await configureTunnel(tunnel,bridgeStateRoot());
     await installStandaloneService(path.dirname(fileURLToPath(import.meta.url)));

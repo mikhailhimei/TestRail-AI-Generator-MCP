@@ -5,6 +5,7 @@ import { requireGeminiAuth, recordGeminiAuthFailure, GEMINI_LOGIN_MESSAGE } from
 import { antigravityCommand } from './antigravity.mjs';
 
 export function localAgentLabel(agent) {
+  if (agent === 'opencode') return 'OpenCode';
   if (agent === 'ollama-mcp') return 'Ollama MCP';
   return agent === 'gemini-mcp' ? 'Antigravity MCP' : agent === 'copilot-mcp' ? 'Copilot MCP' : 'Codex';
 }

@@ -1,6 +1,6 @@
 // Only the local Ollama daemon. Never retry a failed request with a cloud provider.
 import { spawn } from 'node:child_process';
-import { mkdtemp, readFile, stat } from 'node:fs/promises';
+import { mkdtemp, readFile, stat, realpath, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { removeTemporaryWorkspace } from './temp-workspace.mjs';
@@ -53,8 +53,67 @@ export async function chat(model, system, prompt, signal, images=[], json=false)
   return data.message.content.trim();
 }
 
+// Ollama reads only the files explicitly selected in the case/specification request.
+// No command tool, cloud fallback or Codex subprocess is involved.
+export async function sourceChat(model, system, prompt, signal, images, sources) {
+  const info = await checkModel(model, signal, true);
+  if (images.length && !info.capabilities?.includes('vision')) throw Error('Для изображений нужна модель с vision.');
+  const roots = await Promise.all(sources.map(source => realpath(source)));
+  const excluded = /^(?:\.git|node_modules|\.env.*|\.ssh|\.aws|\.npmrc|.*\.(?:pem|key|pfx))$/i;
+  const tools = ['list_directory','read_file'].map(name => ({ type: 'function', function: {
+    name, description: name === 'read_file' ? 'Read text from an absolute file path, optional character offset' : 'List an absolute directory path',
+    parameters: { type:'object', required:['path'], properties: {path:{type:'string'}, offset:{type:'integer',minimum:0}} }
+  }}));
+  let reads = 0;
+  async function inspect(name, args) {
+    if (!args || typeof args.path !== 'string' || !path.isAbsolute(args.path)) return 'Укажите абсолютный путь.';
+    const file = await realpath(args.path);
+    const permitted = roots.some(root => {
+      const relative = path.relative(root, file);
+      return !path.isAbsolute(relative) && !relative.split(path.sep).some(p => p === '..' || excluded.test(p));
+    });
+    if (!permitted || excluded.test(path.basename(file))) return 'Доступ к этому пути запрещён.';
+    const offset = Number.isSafeInteger(args.offset) && args.offset > 0 ? args.offset : 0;
+    if (name === 'list_directory') {
+      const entries = await readdir(file, {withFileTypes:true});
+      return entries.filter(e => !excluded.test(e.name) && !e.isSymbolicLink()).slice(offset,offset+150)
+        .map(e=>e.name+(e.isDirectory()?'/':'')).join('\n').slice(0,4000);
+    }
+    if (name !== 'read_file') return 'Инструмент недоступен.';
+    const meta = await stat(file);
+    if (!meta.isFile() || meta.size > 2_000_000) return 'Нужен текстовый файл до 2 МБ.';
+    const data = await readFile(file, {encoding:'utf8', signal});
+    if (data.includes('\0')) return 'Двоичный файл.';
+    reads++;
+    return data.slice(offset,offset+6000);
+  }
+  const messages = [{role:'system',content:system+'\nИспользуй list_directory и read_file с абсолютными путями. Корни: '+JSON.stringify(roots)},
+    {role:'user',content:prompt,...(images.length?{images:images.map(image=>image.split(',')[1])}:{})}];
+  const context = Math.min(65536, Math.max(4096, Number(process.env.TESTRAIL_OLLAMA_CONTEXT)||32768));
+  for (let turn=0;turn<16;turn++) {
+    signal.throwIfAborted();
+    if (JSON.stringify(messages).length > (context-2000)*2)
+      throw Error('Не хватает контекста Ollama для исходников. Укажите более узкую папку или увеличьте TESTRAIL_OLLAMA_CONTEXT.');
+    const {message,done_reason} = await api('chat',signal,{model,stream:false,tools,messages,options:{num_ctx:context,temperature:0.1}});
+    if (!message?.tool_calls?.length) {
+      if (done_reason==='length' || !message?.content?.trim()) throw Error('Ollama вернула неполный ответ. Уточните область проверки.');
+      if (!reads) throw Error('Модель Ollama не прочитала исходники. Укажите конкретный файл и проверьте поддержку tools у модели.');
+      return message.content.trim();
+    }
+    messages.push(message);
+    for (const call of message.tool_calls.slice(0,8)) {
+      const {name,arguments:args}=call.function;
+      let content;
+      try { content = await inspect(name, args); }
+      catch { signal.throwIfAborted(); content = 'Не удалось открыть путь. Уточните его через list_directory.'; }
+      messages.push({role:'tool',tool_name:name,content});
+    }
+  }
+  throw Error('Достигнут лимит запросов к файлам. Укажите конкретную папку или файл.');
+}
+
 export function tagFilter(tags) {
-  if (!tags.length || tags.length>50 || tags.some(t=>!/^@[\p{L}\p{N}_.-]+$/u.test(t))) throw Error('Укажите точный тег Playwright.');
+  if (!tags.length || tags.length>1000 || tags.some(t=>!/^@[\p{L}\p{N}_.-]+$/u.test(t))) throw Error('Нужны точные теги без регулярных выражений, например @checkout, @order_details.');
   return '(?:^|\\s)(?:'+tags.map(t=>t.replaceAll('.', '\\.')).join('|')+')(?=\\s|$)';
 }
 
@@ -128,14 +187,19 @@ export async function runOllamaTests(request,signal,report,runAgent,run=runSelec
   const latest=request.followUps?.at(-1) || request.description;
   const history=[request.description,...(request.followUps??[])];
   const scope=history.reverse().find(line=>line.includes('@')) ?? latest;
-  const tags=[...new Set(scope.match(/(?<![\p{L}\p{N}_.+-])@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*/gu)??[])];
+  const explicitTags=request.playwrightTags?.trim();
+  const tags=[...new Set(explicitTags
+    ? explicitTags.split(/[,;\s]+/).filter(Boolean).map(tag => tag.startsWith('@') ? tag : '@'+tag)
+    : scope.match(/(?<![\p{L}\p{N}_.+-])@[\p{L}\p{N}_-]+(?:\.[\p{L}\p{N}_-]+)*/gu)??[])];
+  if (explicitTags) tagFilter(tags);
   const action=latest.replace(/(?:создай|создать|добавь|напиши|оформи|create|add)\s+(?:a\s+)?(?:баг|дефект|bug|issue)/gi,'');
   const edit=(!latest.trim() && cases.length>0) || /(?:обнови|автоматизируй|исправ|актуализ|обнов|созда|добав|поправ|напиши|удал|\b(?:fix|update|create|edit|delete|add)\b)/i.test(action)
     && !/(?:не\s+(?:актуализ|созда|добав|меня|прав|измен|трог|исправ|обнов|удал)|без\s+(?:правок|изменений)|do not|don.t|read.only)/i.test(latest);
   const diagnose=/(?:прогон|запус|запуст|глянь|провер|падени|баг|\brun\b|\bcheck\b)/i.test(latest);
-  if (!tags.length && diagnose && !edit && /(?:тег|\btag\b)/i.test(latest)) throw Error('Укажите тег, например @order_details.');
+  if (!tags.length && !cases.length && diagnose && !edit && /(?:тег|\btag\b)/i.test(latest)) throw Error('Укажите тег, например @order_details.');
   if (!tags.length && cases.length && (diagnose || edit)) {
-    tags.push(...cases.filter(c=>!edit || c.type!=='Delete').map(c=>'@'+c.caseIdNumeric));
+    const ids = cases.filter(c=>!edit || c.type!=='Delete').map(c=>c.caseIdNumeric.trim().replace(/^@/,''));
+    tags.push(...new Set(ids.filter(id=>/^[\p{L}\p{N}_.-]+$/u.test(id)).map(id=>'@'+id)));
   }
   const selection = () => run(projectPath,tags,signal,report);
   let result, answer='';

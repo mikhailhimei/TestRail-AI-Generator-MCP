@@ -1,5 +1,6 @@
 {
-  "release": "v1.5.49",
+  "release": "v1.6.1",
+  "opencode": "opencode-ai@1.2.27",
   "autotest_mock_files_update": {
     "base_release": "v1.5.37",
     "integration": "Adds optional validated JSON mock files to autotest requests, agent prompts and persisted recovery context. Advertises autotestMockFiles support; retains all existing MCP-specific source reading, Chrome documents, deadlines and installer behavior.",
@@ -12,12 +13,12 @@
     "integration": "Raises the shared generation and refinement deadline to 30 minutes, with and without source reading. Preserves explicit timeout overrides, cancellation and autotest deadlines."
   },
   "chrome_extension": {
-    "repository": "mikhailhimei/TestRail-AI-Generator",
-    "included": false,
-    "compatibility": "MarkItDown upload support requires extension 1.4.5 or newer, distributed separately from mikhailhimei/TestRail-AI-Generator."
+    "repository": "mikhailhimei/QA-Support-AI",
+    "version": "1.4.7",
+    "asset": "testrail-chrome-extension.zip"
   },
-  "verification": "Linux, Node 24. 103 tests passed, 2 skipped. Prompt tests cover three modes and draft bugs without case IDs.",
-  "runtime_source": {
+  "verification": "Linux Node 24, 118 passed, 2 skipped",
+  "historical_runtime_source": {
     "repository": "mikhailhimei/TestRail-AI-Generator",
     "commit": "17cbf4c6a9e4af5b2fe60a89197a56aa2b661fd5",
     "files": [
